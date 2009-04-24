@@ -261,6 +261,10 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     int n;
     int usb_initialized = 0;
     
+#ifdef USE_SMEM 
+    smem_init();
+#endif
+
     arm11_clock_init();
 
         /* must do this before board_init() so that we
