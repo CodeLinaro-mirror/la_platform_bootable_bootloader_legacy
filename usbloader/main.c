@@ -246,6 +246,10 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     const char *cmdline = 0;
     int n;
     
+#ifdef USE_SMEM 
+    smem_init();
+#endif
+
     arm11_clock_init();
 
         /* must do this before board_init() so that we

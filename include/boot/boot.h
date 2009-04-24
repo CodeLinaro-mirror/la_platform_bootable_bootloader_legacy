@@ -144,6 +144,9 @@ void jtag_fail(const char *msg);
 void jtag_dputc(unsigned ch);
 void jtag_cmd_loop(void (*do_cmd)(const char *, unsigned, unsigned, unsigned));
 
+/* smem.c */
+void smem_init(void);
+
 typedef void (*irq_handler)(unsigned n);
 
 

@@ -26,42 +26,44 @@
  * SUCH DAMAGE.
  */
 
+#include <boot/boot.h>
+
 struct smem_heap_info
 {
-	unsigned initialized;
-	unsigned free_offset;
-	unsigned heap_remaining;
-	unsigned reserved;
+        unsigned initialized;
+        unsigned free_offset;
+        unsigned heap_remaining;
+        unsigned reserved;
 };
 
 struct smem_heap_entry
 {
-	unsigned allocated;
-	unsigned offset;
-	unsigned size;
-	unsigned reserved;
+        unsigned allocated;
+        unsigned offset;
+        unsigned size;
+        unsigned reserved;
 };
 
 struct smem_proc_comm
 {
-	unsigned command;
-	unsigned status;
-	unsigned data1;
-	unsigned data2;
+        unsigned command;
+        unsigned status;
+        unsigned data1;
+        unsigned data2;
 };
 
 struct smem_shared
 {
-	struct smem_proc_comm proc_comm[4];
-	unsigned version[32];
-	struct smem_heap_info heap_info;
-	struct smem_heap_entry heap_toc[128];
-};	
-	
+        struct smem_proc_comm proc_comm[4];
+        unsigned version[32];
+        struct smem_heap_info heap_info;
+        struct smem_heap_entry heap_toc[128];
+};
+
 struct smsm_shared
 {
-	unsigned host;
-	unsigned state;
+        unsigned host;
+        unsigned state;
 };
 
 #define SZ_DIAG_ERR_MSG 0xC8
@@ -70,24 +72,44 @@ struct smsm_shared
 #define ID_SMD_CHANNELS 13
 #define ID_SHARED_STATE 82
 
-
-void dump_smem_info(void)
+struct smem_shared *shared;
+void smem_init(void)
 {
-    unsigned n;
-    struct smem_heap_entry *he;
 #ifdef SURF7X2X
-    struct smem_shared *shared = (void*) 0x00100000;
+    shared = (void*) 0x00100000;
 #else
-    struct smem_shared *shared = (void*) 0x01f00000;
+    shared = (void*) 0x01f00000;
 #endif
+
     dprintf("--- smem info ---\n");
-    
     dprintf("heap: init=%x free=%x remain=%x\n",
             shared->heap_info.initialized,
             shared->heap_info.free_offset,
             shared->heap_info.heap_remaining);
     
-    he = shared->heap_toc;
+}
+
+void * smem_get_entry(unsigned int id, unsigned int *size)
+{
+    struct smem_heap_entry *he;
+    if (!shared->heap_info.initialized)
+            return 0;
+
+    he = &(shared->heap_toc[id]);
+    if(!he->allocated || he->size == 0)
+            return 0;
+
+    if (size)
+            *size = he->size;
+    return ((void *) shared) + he->offset;
+}
+
+void dump_smem_info(void)
+{
+    unsigned n;
+    struct smem_heap_entry *he;
+
+    he = &(shared->heap_toc[0]);
     for(n = 0; n < 128; n++) {
         if(he->allocated) {
             dprintf("%x: alloc=%x offset=%x size=%x\n",
