@@ -1,7 +1,8 @@
 /*
  * Copyright (c) 2008, Google Inc.
  * All rights reserved.
- *
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
  * are met:
@@ -104,7 +105,11 @@ int uart_getc(void)
 
 void uart_putc(unsigned c)
 {
+#ifndef SURF7X2X
+    // TODO - At this time, MSM 7X27 does not have UART enabled
+    //        due to UART clock enabling issues (build 1004)
     while(!(urd(UART_SR) & UART_SR_TX_READY)) ;
+#endif
     uwr(c, UART_TF);
 }
 

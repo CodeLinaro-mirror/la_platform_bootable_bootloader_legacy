@@ -1,7 +1,8 @@
 /*
  * Copyright (c) 2008, Google Inc.
  * All rights reserved.
- *
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
  * are met:
@@ -67,13 +68,13 @@ static int dmov_exec_cmdptr(unsigned id, unsigned *ptr)
 {
     dmov_ch ch;
     unsigned n;
-    
+
     dmov_prep_ch(&ch, id);
-    
+
     writel(DMOV_CMD_PTR_LIST | DMOV_CMD_ADDR(paddr(ptr)), ch.cmd);
-    
+
     while(!(readl(ch.status) & DMOV_STATUS_RSLT_VALID)) ;
-    
+
     n = readl(ch.status);
     while(DMOV_STATUS_RSLT_COUNT(n)) {
         n = readl(ch.result);
@@ -91,10 +92,42 @@ static int dmov_exec_cmdptr(unsigned id, unsigned *ptr)
     return 0;
 }
 
+static unsigned flash_type = 0;
+static unsigned flash_id = 0;
 static unsigned flash_maker = 0;
 static unsigned flash_device = 0;
 
-static void flash_read_id(dmov_s *cmdlist, unsigned *ptrlist)
+struct flash_identification {
+   unsigned flash_id;
+   unsigned mask;
+   unsigned density;
+   unsigned widebus;
+   unsigned pagesize;
+   unsigned blksize;
+   unsigned oobsize;
+   unsigned onenand;
+};
+
+static struct flash_identification supported_flash[] =
+{
+   /* Flash ID   ID Mask Density(MB)  Wid Pgsz   Blksz   oobsz onenand    Manuf */
+   {0x00000000, 0xFFFFFFFF,         0, 0,    0,         0,  0, 0}, /*ONFI*/
+   {0x1500aaec, 0xFF00FFFF, (256<<20), 0, 2048, (2048<<6), 64, 0}, /*Sams*/
+   {0x5500baec, 0xFF00FFFF, (256<<20), 1, 2048, (2048<<6), 64, 0}, /*Sams*/
+   {0x1500aa98, 0xFFFFFFFF, (256<<20), 0, 2048, (2048<<6), 64, 0}, /*Tosh*/
+   {0x5500ba98, 0xFFFFFFFF, (256<<20), 1, 2048, (2048<<6), 64, 0}, /*Tosh*/
+   {0xd580b12c, 0xFFFFFFFF, (128<<20), 1, 2048, (2048<<6), 64, 0}, /*Micr*/
+   {0x5590bc2c, 0xFFFFFFFF, (128<<20), 1, 2048, (2048<<6), 64, 0}, /*Micr*/
+   {0x5580baad, 0xFFFFFFFF, (256<<20), 1, 2048, (2048<<6), 64, 0}, /*Hynx*/
+   {0x5510baad, 0xFFFFFFFF, (256<<20), 1, 2048, (2048<<6), 64, 0}, /*Hynx*/
+   {0x004000ec, 0xFFFFFFFF, (256<<20), 0, 2048, (2048<<6), 64, 1}, /*Hynx*/
+   /* Note: Width flag is 0 for 8 bit Flash and 1 for 16 bit flash      */
+   /* Note: Onenand flag is 0 for NAND Flash and 1 for OneNAND flash    */
+   /* Note: The First row will be filled at runtime during ONFI probe   */
+};
+
+
+static void flash_nand_read_id(dmov_s *cmdlist, unsigned *ptrlist)
 {
     dmov_s *cmd = cmdlist;
     unsigned *ptr = ptrlist;
@@ -130,7 +163,7 @@ static void flash_read_id(dmov_s *cmdlist, unsigned *ptrlist)
     cmd[4].src = NAND_READ_ID;
     cmd[4].dst = paddr(&data[4]);
     cmd[4].len = 4;
-    
+
     ptr[0] = (paddr(cmd) >> 3) | CMD_PTR_LP;
 
     dmov_exec_cmdptr(DMOV_NAND_CHAN, ptr);
@@ -141,9 +174,53 @@ static void flash_read_id(dmov_s *cmdlist, unsigned *ptrlist)
     dprintf("nandid: %x maker %b device %b\n",
             data[4], data[4] & 0xff, (data[4] >> 8) & 0xff);
 
+    flash_id = data[4];
     flash_maker = data[4] & 0xff;
     flash_device = (data[4] >> 8) & 0xff;
+    return;
 }
+
+
+/* Wrapper functions */
+static void flash_read_id(dmov_s *cmdlist, unsigned *ptrlist)
+{
+    int dev_found = 0;
+    unsigned index;
+
+    // TODO: support for OneNAND detection
+
+    // Try to read id
+    flash_nand_read_id(cmdlist, ptrlist);
+    // Check if we support the device
+    for (index=1;
+           index < (sizeof(supported_flash)/sizeof(struct flash_identification));
+           index++)
+    {
+        if ((flash_id & supported_flash[index].mask) ==
+           (supported_flash[index].flash_id &
+           (supported_flash[index].mask))) {
+           dev_found = 1;
+           break;
+        }
+    }
+
+    if(dev_found) {
+        if (supported_flash[index].widebus)
+            flash_type = FLASH_16BIT_NAND_DEVICE;
+        else
+            flash_type = FLASH_8BIT_NAND_DEVICE;
+
+        return;
+    }
+
+    // Assume 8 bit nand device for backward compatability
+    if (dev_found == 0) {
+        dprintf("Device not supported.  Assuming 8 bit NAND device\n");
+        flash_type = FLASH_8BIT_NAND_DEVICE;
+    }
+
+}
+
 
 static int flash_erase_block(dmov_s *cmdlist, unsigned *ptrlist, unsigned page)
 {
@@ -464,6 +541,10 @@ static int flash_read_config(dmov_s *cmdlist, unsigned *ptrlist)
     if((CFG0 == 0) || (CFG1 == 0)) {
         return -1;
     }
+
+    if (flash_type == FLASH_16BIT_NAND_DEVICE) {
+        nand_cfg1 |= CFG1_WIDE_FLASH;
+    }
     
     dprintf("nandcfg: %x %x (initial)\n", CFG0, CFG1);
     
@@ -500,13 +581,16 @@ int flash_init(void)
     flash_data = alloc(2048);
     flash_spare = alloc(64);
     
-    if(flash_read_config(flash_cmdlist, flash_ptrlist)) {
-        dprintf("ERROR: could not read CFG0/CFG1 state\n");
-        for(;;);
-    }
-    
     flash_read_id(flash_cmdlist, flash_ptrlist);
         
+    if((FLASH_8BIT_NAND_DEVICE == flash_type) 
+       ||(FLASH_16BIT_NAND_DEVICE == flash_type)) {
+        if(flash_read_config(flash_cmdlist, flash_ptrlist)) {
+            dprintf("ERROR: could not read CFG0/CFG1 state\n");
+            for(;;);
+	}
+    }
+    
     return 0;
 }
 

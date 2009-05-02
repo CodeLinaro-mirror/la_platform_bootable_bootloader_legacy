@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2008 The Android Open Source Project
  * All rights reserved.
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -75,14 +76,32 @@ const char *get_fastboot_version(void)
 unsigned linux_type = 0;
 unsigned linux_tags = 0;
 
+#ifdef SURF8K
+unsigned ramdisk_addr = 0x1A000000;
+unsigned ramdisk_size = 0;
+unsigned kernel_addr = 0x16008000;
+unsigned kernel_size = 0;
+#elif defined(SURF7X2X)
+unsigned ramdisk_addr = 0x01200000;
+unsigned ramdisk_size = 0;
+unsigned kernel_addr = 0x00208000;
+unsigned kernel_size = 0;
+#else
 unsigned ramdisk_addr = 0x10400000;
 unsigned ramdisk_size = 0;
 unsigned kernel_addr = 0x10008000;
 unsigned kernel_size = 0;
+#endif
 
 static void fixup_tags(unsigned *tags, unsigned *out, const char *cmdline)
 {
+#ifdef SURF8K
+    unsigned *newtags = (unsigned *) 0x16004000;
+#elif defined(SURF7X2X)
+    unsigned *newtags = (unsigned *) 0x00204000;
+#else
     unsigned *newtags = (unsigned *) 0x10004000;
+#endif
     unsigned *np = newtags;
     unsigned n;
     char *oldcmdline = "";
@@ -168,7 +187,13 @@ static char cmdline[BOOT_ARGS_SIZE];
 
 static void boot_linux(void)
 {
+#ifdef SURF8K
+    unsigned *tags = (unsigned*) 0x16000100;
+#elif defined(SURF7X2X)
+    unsigned *tags = (unsigned*) 0x00200100;
+#else
     unsigned *tags = (unsigned*) 0x10000100;
+#endif
     void (*entry)(unsigned,unsigned,unsigned) = (void*) kernel_addr;
 
     if(linux_type == 0) {
@@ -532,4 +557,20 @@ void usbloader_init(void)
     cmdbuf = rx_req->buf;
 
     boot_register_poll_func(usb_poll);
+
+}
+
+void usb_charger_reset(void)
+{
+#ifdef SURF8K
+   usb_stop_charging();
+   usb_charger_reset_8k();
+#endif
+}
+
+int is_usb_connect(void)
+{
+#ifdef SURF8K
+   return is_usb_cable_connected();
+#endif
 }

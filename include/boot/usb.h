@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2008 The Android Open Source Project
  * All rights reserved.
- *
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
  * are met:
@@ -54,6 +55,36 @@
 #define ENDPOINT_READ        0x82
 #define ENDPOINT_WRITE       0x02
 
+#define PHY_TYPE_MASK      0xFF
+#define PHY_MODEL_MASK     0xFF00
+#define PHY_TYPE(x)     ((x) & PHY_TYPE_MASK)
+#define PHY_MODEL(x)    ((x) & PHY_MODEL_MASK)
+
+#define USB_PHY_MODEL_65NM 0x100
+#define USB_PHY_MODEL_180NM   0x200
+#define USB_PHY_UNDEFINED  0x00
+#define USB_PHY_INTEGRATED 0x01
+#define USB_PHY_EXTERNAL   0x02
+
+/* control charger detection by ULPI or externally */
+#define ULPI_EXTCHGCTRL_65NM  (1 << 2)
+#define ULPI_EXTCHGCTRL_180NM (1 << 3)
+#define ULPI_CHG_DETECT_REG     0x34//RIAZ: check if this is the right register
+
+/* charger detection power on control */
+#define ULPI_CHGDETON           (1 << 1)
+ /* enable charger detection */
+#define ULPI_CHGDETEN           (1 << 0)
+#define ULPI_CHGTYPE_65NM  (1 << 3)
+#define ULPI_CHGTYPE_180NM (1 << 4)
+
+#define OTGSC_BSVIS            (1 << 19) /* R/W - BSV Interrupt Status */
+#define B_SESSION_VALID        (1 << 11)
+
+#define PORTSC_FPR             (1 << 6)  /* R/W - State normal => suspend */
+#define PORTSC_SUSP            (1 << 7)  /* Read - Port in suspend state */
+#define PORTSC_LS              (3 << 10) /* Read - Port's Line status */
+
 typedef struct 
 {
     unsigned char type;
@@ -62,6 +93,12 @@ typedef struct
     unsigned short index;
     unsigned short length;
 } __attribute__ ((packed)) setup_packet;
+
+enum charger_type {
+   CHG_HOST_PC,
+   CHG_WALL,
+   CHG_UNDEFINED,
+};
 
 
 struct usb_request
@@ -85,5 +122,13 @@ void usb_poll(void);
 
 /* called to indicate online/offline status */
 void usb_status(unsigned online, unsigned highspeed);
+
+#ifdef SURF8K
+int usb_chg_detect_type(void);
+int is_usb_cable_connected(void);
+void usb_charger_reset_8k(void);
+void usb_stop_charging(void);
+void usb_poll_new(void);
+#endif
 
 #endif
