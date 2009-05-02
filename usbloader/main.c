@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2008 The Android Open Source Project
  * All rights reserved.
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -37,7 +38,13 @@
 #define FLASH_PAGE_SIZE 2048
 #define FLASH_PAGE_BITS 11
 
+#ifdef SURF8K
+#define ADDR_TAGS    0x16000100
+#elif defined(SURF7X2X)
+#define ADDR_TAGS    0x00200100
+#else
 #define ADDR_TAGS    0x10000100
+#endif
 
 static void create_atags(unsigned taddr, const char *cmdline,
                          unsigned raddr, unsigned rsize)
@@ -198,11 +205,29 @@ void xdcc_putc(unsigned x)
 #define SERIALNO_LEN strlen(SERIALNO_STR)
 
 static int boot_from_flash = 1;
+static int stop_charging = 0;
 
 void key_changed(unsigned int key, unsigned int down)
 {
     if(!down) return;
+    /* For SURF8K when the device is powered ON with USB connected, the
+     * A11 will stop in the bootloader and start charging code. To exist from
+     * the charging the stop key needs to be pressed.
+     * If USB is not connected during device power ON the A11 continues with
+     * booting of Android. Only when the stop key is pressed in this scenario
+     * the A11 will stop in the bootloader enabling fastboot. */
+#ifdef BOOTLOADER_CHARGING
+#ifdef SURF8K
+    if(key == BOOT_KEY_STOP_BOOT)
+    {
+       if(stop_charging) boot_from_flash = 0;
+
+       stop_charging = 1;
+    }
+#endif  /* SURF8K */
+#else
     if(key == BOOT_KEY_STOP_BOOT) boot_from_flash = 0;
+#endif /* BOOTLOADER_CHARGING */
 }
 
 static int tags_okay(unsigned taddr)
@@ -252,7 +277,12 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     board_init();
     keypad_init();
     
+
+#ifndef FFA7627_BYPASS_CONSOLE_INIT
+    /* Temporary disabling of 7627 FFA console initialization */
     console_init();
+#endif
+
     dprintf_set_putc(uart_putc);    
 
     if(linux_tags == 0) {
@@ -275,18 +305,35 @@ int _main(unsigned zero, unsigned type, unsigned tags)
         }
     }
 
+    usbloader_init();
+
+    flash_dump_ptn();
+    flash_init();
+
     cprintf("\n\nUSB FastBoot:  V%s\n", get_fastboot_version());
     cprintf("Machine ID:    %d v%d\n", linux_type, revision);
     cprintf("Build Date:    "__DATE__", "__TIME__"\n\n");
 
     cprintf("Serial Number: %s\n\n", serialno[0] ? serialno : "UNKNOWN");
 
-    flash_dump_ptn();
+#ifdef BOOTLOADER_CHARGING
+#ifdef SURF8K
+    if(is_usb_connect())
+    {
+       /* scan the keyboard and detect charger and start charging */
+       for(;;){
+          boot_poll();
+          if(stop_charging) break;
+       }
+    }
+       usb_charger_reset();
+       stop_charging = 1;
+#endif /* SURF8K */
+#endif /* BOOTLOADER_CHARGING */
 
-    flash_init();
-
+// keypad is scanned three times for any key pressed
         /* scan the keyboard a bit */
-    for(n = 0; n < 50; n++) {
+    for(n = 0; n < (KEYPAD_DELAY*3); n++) {
         boot_poll();
     }
 
@@ -295,8 +342,6 @@ int _main(unsigned zero, unsigned type, unsigned tags)
         boot_linux_from_flash();
     }
 
-    usbloader_init();
-    
     for(;;) {
         usb_poll();
     }

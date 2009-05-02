@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2008 The Android Open Source Project
  * All rights reserved.
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -31,6 +32,11 @@
 
 #include <boot/arm.h>
 
+#ifdef QCOM_SCORPION
+#include <scorpion_sysini_gas.h>
+#include <scorpion_armv7_macros_gas.h>
+#endif
+
 v_reset:
 	b start
 v_undefined:
@@ -49,6 +55,31 @@ v_fiq:
 	b .
 
 start:
+#ifdef QCOM_SCORPION
+	/* Initialize Scorpion */
+	SYSINI
+
+	bl SET_SA
+
+	/* MMU init */
+	ldr r0, =0x00C54078
+	mcr p15, 0, r0, c1, c0, 0
+	misb
+
+	/* Check warm boot tag */
+        ldr r0, apps_boot_tag
+	cmp r0, #1 
+	bne cold_boot
+
+	/* Jump to warm boot code */ 
+	mov r0, #0x16000000
+	mov pc, r0	
+	
+cold_boot:
+	mov r0, #1
+	str r0, apps_boot_tag			
+#endif
+
 	ldr r5, =0xfffff000
 	ands r4, pc, r5
 	beq already_at_zero
@@ -94,3 +125,10 @@ already_at_zero:
 	ldr r4, =_main
 	blx r4
 	b .
+
+#ifdef SURF8K
+	/* tag for scorpion boot*/
+apps_boot_tag: 
+	.word 0
+#endif
+
