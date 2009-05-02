@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2008 The Android Open Source Project
  * All rights reserved.
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -183,7 +184,11 @@ void handle_command(const char *cmd, unsigned a0, unsigned a1, unsigned a2)
 
 int _main(void)
 {
+#ifndef SURF8K
     arm11_clock_init();
+#else
+    arm11_clock_init_nw();
+#endif
 
     dprintf_set_putc(jtag_dputc);
 

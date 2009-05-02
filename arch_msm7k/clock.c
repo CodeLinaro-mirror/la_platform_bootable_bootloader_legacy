@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2008, Google Inc.
  * All rights reserved.
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -28,6 +29,7 @@
 
 #include <boot/boot.h>
 #include <msm7k/gpt.h>
+#include <msm7k/shared.h>
 
 static inline unsigned rd_cycle_count(void) 
 {
@@ -166,6 +168,21 @@ static unsigned tbl_old[] = {
 };
 #endif
 
+#define WT_ST_CNT_100 100
+#define CLK_SRC_TCXO 0
+#define CLK_SRC_PLL2 2
+
+#define DIV_5 4
+#define DIV_4 3
+#define DIV_3 2
+#define DIV_2 1
+#define DIV_1 0
+
+#define CLK_SRC0 0
+#define CLK_SRC1 1
+
+/* Table to scale up apps processor's
+   clock ferquency at bootup*/
 static unsigned tbl[] = {
 #if EXPLORE
     C, 0x640000, S, 2,
@@ -185,26 +202,68 @@ static unsigned tbl[] = {
     C, 0x640E0D, S, 2,
     C, 0x640E0F, S, 3,
 #endif
-    C, 0x640000, S, 2,
-    C, 0x64001F, S, 3,
-    C, 0x64171F, S, 2,
-    C, 0x641715, S, 5,
-    C, 0x641315, S, 6,
-    C, 0x641312, S, 7,
-    C, 0x641112, S, 6,
+#ifdef SURF7X2X
+    C, ((WT_ST_CNT_100 << 16) | \
+        (CLK_SRC_TCXO << 12)  | (DIV_1 << 8) | \
+        (CLK_SRC_TCXO << 4)   | (DIV_1)),
+
+    S, ((DIV_4 << 1) | (CLK_SRC0)),
+
+    C, ((WT_ST_CNT_100 << 16) | \
+        (CLK_SRC_TCXO << 12)  | (DIV_1 << 8) | \
+        (CLK_SRC_PLL2 << 4)   | (DIV_5)),
+
+    S, ((DIV_4 << 1) | (CLK_SRC1)),
+
+    C, ((WT_ST_CNT_100 << 16) | \
+        (CLK_SRC_PLL2 << 12)  | (DIV_3 << 8) | \
+        (CLK_SRC_PLL2 << 4)   | (DIV_5)),
+
+    S, ((DIV_4 << 1) | (CLK_SRC0)),
+
+    C, ((WT_ST_CNT_100 << 16) | \
+        (CLK_SRC_PLL2 << 12)  | (DIV_3 << 8) | \
+        (CLK_SRC_PLL2 << 4)   | (DIV_2)),
+
+    S, ((DIV_3 << 1) | (CLK_SRC1)),
+#else
+    C, ((WT_ST_CNT_100 << 16) | \
+        (CLK_SRC_TCXO << 12)  | (DIV_1 << 8) | \
+        (CLK_SRC_TCXO << 4)   | (DIV_1)),
+
+    S, ((DIV_4 << 1) | (CLK_SRC0)),
+
+    C, ((WT_ST_CNT_100 << 16) | \
+        (CLK_SRC_TCXO << 12)  | (DIV_1 << 8) | \
+        (CLK_SRC_PLL2 << 4)   | (DIV_4)),
+
+    S, ((DIV_4 << 1) | (CLK_SRC1)),
+
+    C, ((WT_ST_CNT_100 << 16) | \
+        (CLK_SRC_PLL2 << 12)  | (DIV_3 << 8) | \
+        (CLK_SRC_PLL2 << 4)   | (DIV_4)),
+
+    S, ((DIV_4 << 1) | (CLK_SRC0)),
+
+    C, ((WT_ST_CNT_100 << 16) | \
+        (CLK_SRC_PLL2 << 12)  | (DIV_3 << 8) | \
+        (CLK_SRC_PLL2 << 4)   | (DIV_2)),
+
+    S, ((DIV_4 << 1) | (CLK_SRC1)),
+#endif
     0
 };
 #undef C
 #undef S
 
 #if TESTCASE
-unsigned cc_div[16] = { 
-	1, 2, 3, 4,  5, 8, 6, 16,  
-	1, 1, 1, 1,  1, 1, 1, 32  /* guess */ 
+unsigned cc_div[16] = {
+	1, 2, 3, 4,  5, 8, 6, 16,
+	1, 1, 1, 1,  1, 1, 1, 32  /* guess */
 };
 
 unsigned cc_base[4] = {
-	19200000,
+    19200000,
     245760000,
     800000000,
     0
@@ -227,7 +286,7 @@ void info(unsigned c, unsigned s)
         src_sel = (c >> 12) & 0x7;
         src_div = (c >> 8) & 0xF;
     }
-    
+
     unsigned src = s & 1;
     unsigned pdiv = cs_div[(s >> 1) & 3];
     unsigned div = cc_div[src_div];
@@ -241,7 +300,7 @@ void info(unsigned c, unsigned s)
 }
 
 
-void arm11_clock_test(void) 
+void arm11_clock_test(void)
 {
     unsigned c, s;
     unsigned *x = tbl;
@@ -261,14 +320,16 @@ void arm11_clock_test(void)
 }
 #endif
 
-void arm11_clock_init(void) 
+void arm11_clock_init(void)
 {
     unsigned *x = tbl;
+
     while(*x) {
         unsigned *ptr = (unsigned*) *x++;
         unsigned val = *x++;
         *ptr = val;
+        udelay(50);
     }
 }
 
-    
+

@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2008 The Android Open Source Project
  * All rights reserved.
- *
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
  * are met:
@@ -29,10 +30,19 @@
 #ifndef _BOOT_H_
 #define _BOOT_H_
 
+#define TRUE 1
+#define FALSE 0
+#define BATT_FULL 255
+#define KEYPAD_DELAY 1000
 static inline void DWB(void) /* drain write buffer */
 {
     asm volatile (
+#ifndef QCOM_SCORPION
         "mcr p15, 0, %0, c7, c10, 4\n" : : "r" (0)
+#else
+        ".word 0xf57ff04f\n"  /* dsb */
+        ".word 0xf57ff06f\n"  /* isb */
+#endif
         );
 }
 
@@ -99,6 +109,7 @@ int strlen(const char *s);
 unsigned cycles_per_second(void);
 void print_cpu_speed(void);
 void arm11_clock_init(void);
+void arm11_clock_init_nw(void);
 void mdelay(unsigned msecs);
 void udelay(unsigned usecs);
 
@@ -108,6 +119,7 @@ void console_set_colors(unsigned bg, unsigned fg);
 void console_clear(void);
 void console_putc(unsigned n);
 void console_flush(void);
+void battery_charging_image(void);
 
 void cprintf(const char *fmt, ...);
 

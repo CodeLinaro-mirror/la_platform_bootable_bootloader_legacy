@@ -1,7 +1,8 @@
 /*
  * Copyright (c) 2008, Google Inc.
  * All rights reserved.
- *
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
  * are met:
@@ -82,5 +83,12 @@
 #define NAND_CMD_FETCH_ID           0x0B
 #define NAND_CMD_STATUS             0x0C
 #define NAND_CMD_RESET              0x0D
+
+/* Flash type */
+#define FLASH_UNKNOWN_DEVICE        0x00
+#define FLASH_NAND_DEVICE           0x01
+#define FLASH_8BIT_NAND_DEVICE      0x01
+#define FLASH_16BIT_NAND_DEVICE     0x02
+#define FLASH_ONENAND_DEVICE        0x03
 
 #endif

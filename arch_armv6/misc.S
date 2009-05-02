@@ -30,13 +30,17 @@
 .global periph_2gb_close
 
 periph_2gb_open:
+#ifndef SURF8K
 	/* open the peripheral port 2gb */
 	/* see 1136trm 3-164 */
 	ldr r0, =0x80000016
 	mcr p15, 0, r0, c15, c2, 4
+#endif
 	bx lr
 
 periph_2gb_close:
+#ifndef SURF8K
 	mov r0, #0
 	mcr p15, 0, r0, c15, c2, 4
+#endif
 	bx lr

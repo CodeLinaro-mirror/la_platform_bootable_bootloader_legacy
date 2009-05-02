@@ -75,7 +75,11 @@ void dump_smem_info(void)
 {
     unsigned n;
     struct smem_heap_entry *he;
+#ifdef SURF7X2X
+    struct smem_shared *shared = (void*) 0x00100000;
+#else
     struct smem_shared *shared = (void*) 0x01f00000;
+#endif
     dprintf("--- smem info ---\n");
     
     dprintf("heap: init=%x free=%x remain=%x\n",

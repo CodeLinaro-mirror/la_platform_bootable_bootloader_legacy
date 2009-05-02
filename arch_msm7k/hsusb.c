@@ -1,7 +1,8 @@
 /*
  * Copyright (c) 2008, Google Inc.
  * All rights reserved.
- *
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
  * are met:
@@ -366,6 +367,14 @@ void usb_init(void)
 
     writel(0xffffffff, USB_ENDPTFLUSH);
     
+#ifdef SURF7X2X
+    /* Try to raise amplitude to 400mV */
+    ulpi_write(ulpi_read(ULPI_CONFIG_REG) | 0x0c, ULPI_CONFIG_REG);
+
+    writel(0, USB_SBUSCFG);
+    writel(0, USB_AHBMODE);
+#endif
+
         /* go to RUN mode (D+ pullup enable) */
     writel(0x00080001, USB_USBCMD);
 
