@@ -333,7 +333,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 
 // keypad is scanned three times for any key pressed
         /* scan the keyboard a bit */
-    for(n = 0; n < 50; n++) {
+    for(n = 0; n < KEYPAD_DELAY; n++) {
         boot_poll();
     }
 
