@@ -33,7 +33,11 @@
 #define TRUE 1
 #define FALSE 0
 #define BATT_FULL 255
-#define KEYPAD_DELAY 1000
+#ifdef SURF8K
+#define KEYPAD_DELAY 3000
+#else
+#define KEYPAD_DELAY 50
+#endif
 static inline void DWB(void) /* drain write buffer */
 {
     asm volatile (
