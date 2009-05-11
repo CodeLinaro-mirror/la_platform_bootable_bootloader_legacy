@@ -282,9 +282,9 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     /* Temporary disabling of 7627 FFA console initialization */
     console_init();
 #endif
-
-    dprintf_set_putc(uart_putc);    
-
+#ifdef BOOT_DEBUG
+    dprintf_set_putc(uart_putc);
+#endif
     if(linux_tags == 0) {
             /* generate atags containing partitions 
              * from the bootloader, etc 
