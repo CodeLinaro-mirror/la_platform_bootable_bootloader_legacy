@@ -11,6 +11,7 @@ LOCAL_C_INCLUDES := $(call include-path-for, bootloader)
 LOCAL_CFLAGS := -O2 -g -W -Wall
 LOCAL_CFLAGS += -march=armv6
 
+ifeq ($(BOARD_USES_QCOM_HARDWARE),true)
 ifneq (, $(filter qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
   LOCAL_CFLAGS += -DQCOM_SCORPION -DSURF8K
   LOCAL_C_INCLUDES += ../../../../vendor/qcom-proprietary/hardware
@@ -18,6 +19,7 @@ ifneq (, $(filter qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
 endif
 ifneq (, $(filter msm7627_surf msm7627_ffa, $(TARGET_PRODUCT)))
   LOCAL_CFLAGS += -DSURF7X2X
+endif
 endif
 
 LOCAL_MODULE := libboot_arch_armv6
