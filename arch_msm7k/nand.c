@@ -1810,6 +1810,7 @@ static void flash_read_id(dmov_s *cmdlist, unsigned *ptrlist)
         return;
     }
 
+#ifndef SURF7X2X
     flash_onenand_read_id(cmdlist, ptrlist);
     // Check if we support the device
     for (index=1;
@@ -1830,6 +1831,7 @@ static void flash_read_id(dmov_s *cmdlist, unsigned *ptrlist)
 
         return;
     }
+#endif
 
     // Assume 8 bit nand device for backward compatability
     if (dev_found == 0) {
