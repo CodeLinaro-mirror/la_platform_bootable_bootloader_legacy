@@ -142,47 +142,53 @@ static int flash_nand_read_id(dmov_s *cmdlist, unsigned *ptrlist)
     data[4] = 0;
     data[5] = 0;
     data[6] = 0;
+    data[7] = 0xAAD40000;  /* Default value for CFG0 for reading device id */
 
     /* Read NAND device id */
     cmd[0].cmd = 0 | CMD_OCB;
-    cmd[0].src = NAND_SFLASHC_BURST_CFG;
-    cmd[0].dst = paddr(&data[5]);
+    cmd[0].src = paddr(&data[7]);
+    cmd[0].dst = NAND_DEV0_CFG0;
     cmd[0].len = 4;
 
     cmd[1].cmd = 0;
-    cmd[1].src = paddr(&data[6]);
-    cmd[1].dst = NAND_SFLASHC_BURST_CFG;
+    cmd[1].src = NAND_SFLASHC_BURST_CFG;
+    cmd[1].dst = paddr(&data[5]);
     cmd[1].len = 4;
 
     cmd[2].cmd = 0;
-    cmd[2].src = paddr(&data[0]);
-    cmd[2].dst = NAND_FLASH_CHIP_SELECT;
+    cmd[2].src = paddr(&data[6]);
+    cmd[2].dst = NAND_SFLASHC_BURST_CFG;
     cmd[2].len = 4;
 
-    cmd[3].cmd = DST_CRCI_NAND_CMD;
-    cmd[3].src = paddr(&data[1]);
-    cmd[3].dst = NAND_FLASH_CMD;
+    cmd[3].cmd = 0;
+    cmd[3].src = paddr(&data[0]);
+    cmd[3].dst = NAND_FLASH_CHIP_SELECT;
     cmd[3].len = 4;
 
-    cmd[4].cmd = 0;
-    cmd[4].src = paddr(&data[2]);
-    cmd[4].dst = NAND_EXEC_CMD;
+    cmd[4].cmd = DST_CRCI_NAND_CMD;
+    cmd[4].src = paddr(&data[1]);
+    cmd[4].dst = NAND_FLASH_CMD;
     cmd[4].len = 4;
 
-    cmd[5].cmd = SRC_CRCI_NAND_DATA;
-    cmd[5].src = NAND_FLASH_STATUS;
-    cmd[5].dst = paddr(&data[3]);
+    cmd[5].cmd = 0;
+    cmd[5].src = paddr(&data[2]);
+    cmd[5].dst = NAND_EXEC_CMD;
     cmd[5].len = 4;
 
-    cmd[6].cmd = 0;
-    cmd[6].src = NAND_READ_ID;
-    cmd[6].dst = paddr(&data[4]);
+    cmd[6].cmd = SRC_CRCI_NAND_DATA;
+    cmd[6].src = NAND_FLASH_STATUS;
+    cmd[6].dst = paddr(&data[3]);
     cmd[6].len = 4;
 
-    cmd[7].cmd = CMD_OCU | CMD_LC;
-    cmd[7].src = paddr(&data[5]);
-    cmd[7].dst = NAND_SFLASHC_BURST_CFG;
+    cmd[7].cmd = 0;
+    cmd[7].src = NAND_READ_ID;
+    cmd[7].dst = paddr(&data[4]);
     cmd[7].len = 4;
+
+    cmd[8].cmd = CMD_OCU | CMD_LC;
+    cmd[8].src = paddr(&data[5]);
+    cmd[8].dst = NAND_SFLASHC_BURST_CFG;
+    cmd[8].len = 4;
 
     ptr[0] = (paddr(cmd) >> 3) | CMD_PTR_LP;
 
@@ -1810,7 +1816,6 @@ static void flash_read_id(dmov_s *cmdlist, unsigned *ptrlist)
         return;
     }
 
-#ifndef SURF7X2X
     flash_onenand_read_id(cmdlist, ptrlist);
     // Check if we support the device
     for (index=1;
@@ -1831,7 +1836,6 @@ static void flash_read_id(dmov_s *cmdlist, unsigned *ptrlist)
 
         return;
     }
-#endif
 
     // Assume 8 bit nand device for backward compatability
     if (dev_found == 0) {
