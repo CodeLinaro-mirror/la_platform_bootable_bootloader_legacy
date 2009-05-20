@@ -30,12 +30,7 @@
 #include <boot/boot.h>
 #include <boot/font5x12.h>
 
-#ifndef BOOTLOADER_CHARGING
 static unsigned short BGCOLOR = 0x001F;
-#else
-static unsigned short BGCOLOR = 0x0000;
-#endif
-
 static unsigned short FGCOLOR = 0xFFFF;
 unsigned charger_connected = FALSE;
 
