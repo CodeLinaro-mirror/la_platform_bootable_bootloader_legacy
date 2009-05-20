@@ -46,6 +46,9 @@
 #define ADDR_TAGS    0x10000100
 #endif
 
+/* Ratio of USB poll to keypad pull when in USB charging mode */
+#define USB_KEYPAD_EXEC_RATIO 10
+
 static void create_atags(unsigned taddr, const char *cmdline,
                          unsigned raddr, unsigned rsize)
 {
@@ -205,29 +208,24 @@ void xdcc_putc(unsigned x)
 #define SERIALNO_LEN strlen(SERIALNO_STR)
 
 static int boot_from_flash = 1;
-static int stop_charging = 0;
+static int stop_charging = 1;
 
 void key_changed(unsigned int key, unsigned int down)
 {
     if(!down) return;
     /* For SURF8K when the device is powered ON with USB connected, the
-     * A11 will stop in the bootloader and start charging code. To exist from
-     * the charging the stop key needs to be pressed.
+     * A11 will stop in the bootloader and start charging code if key is
+     * pressed.
+     * To exit from the charging the stop key needs to be pressed.
      * If USB is not connected during device power ON the A11 continues with
      * booting of Android. Only when the stop key is pressed in this scenario
      * the A11 will stop in the bootloader enabling fastboot. */
-#ifdef BOOTLOADER_CHARGING
-#ifdef SURF8K
+
     if(key == BOOT_KEY_STOP_BOOT)
     {
-       if(stop_charging) boot_from_flash = 0;
-
-       stop_charging = 1;
+       boot_from_flash = 0;
+       stop_charging ^= 1;
     }
-#endif  /* SURF8K */
-#else
-    if(key == BOOT_KEY_STOP_BOOT) boot_from_flash = 0;
-#endif /* BOOTLOADER_CHARGING */
 }
 
 static int tags_okay(unsigned taddr)
@@ -245,6 +243,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 {    
     const char *cmdline = 0;
     int n;
+    unsigned int count = 0;
     
 #ifndef NO_SMEM
     smem_init();
@@ -271,7 +270,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
             console_set_colors(0x49B2, 0xFFFF);
         }
 
-            /* we're running as a second-stage, so wait for interrupt */
+        /* we're running as a second-stage, so wait for interrupt */
         boot_from_flash = 0;
     } else {
         linux_type = board_machtype();
@@ -280,7 +279,6 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 
     board_init();
     keypad_init();
-    
 
 #ifndef FFA7627_BYPASS_CONSOLE_INIT
     /* Temporary disabling of 7627 FFA console initialization */
@@ -320,26 +318,30 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 
     cprintf("Serial Number: %s\n\n", serialno[0] ? serialno : "UNKNOWN");
 
-#ifdef BOOTLOADER_CHARGING
-#ifdef SURF8K
-    if(is_usb_connect())
-    {
-       /* scan the keyboard and detect charger and start charging */
-       for(;;){
-          boot_poll();
-          if(stop_charging) break;
-       }
-    }
-       usb_charger_reset();
-       stop_charging = 1;
-#endif /* SURF8K */
-#endif /* BOOTLOADER_CHARGING */
-
-// keypad is scanned three times for any key pressed
-        /* scan the keyboard a bit */
+    /* keypad is scanned for any key pressed */
     for(n = 0; n < KEYPAD_DELAY; n++) {
         boot_poll();
     }
+
+#ifdef SURF8K
+    if(is_usb_connect() && !boot_from_flash) {
+        /* scan the keyboard and detect charger and start charging */
+        cprintf("Charging...\n");
+        for(;;) {
+            if (count++ % USB_KEYPAD_EXEC_RATIO == 0)
+                boot_poll();
+            else
+                usb_poll();
+
+            if(stop_charging) {
+                cprintf("STOP Charging...\n");
+                break;
+            }
+        }
+        boot_from_flash = 1;
+    }
+    usb_charger_reset();
+#endif /* SURF8K */
 
     if (boot_from_flash) {
         cprintf("\n ** BOOTING LINUX FROM FLASH **\n");
