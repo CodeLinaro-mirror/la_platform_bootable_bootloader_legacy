@@ -58,6 +58,9 @@ static void dmov_prep_ch(dmov_ch *ch, unsigned id)
 #define SRC_CRCI_NAND_DATA CMD_SRC_CRCI(DMOV_NAND_CRCI_DATA)
 #define DST_CRCI_NAND_DATA CMD_DST_CRCI(DMOV_NAND_CRCI_DATA)
 
+#define NAND_CFG0_RAW 0xA80420C0
+#define NAND_CFG1_RAW 0x5045D
+
 static unsigned CFG0, CFG1;
 
 #define CFG1_WIDE_FLASH (1U << 1)
@@ -201,16 +204,105 @@ static int flash_nand_read_id(dmov_s *cmdlist, unsigned *ptrlist)
     return 0;
 }
 
+static int flash_nand_block_isbad(dmov_s *cmdlist, unsigned *ptrlist,
+                                  unsigned page)
+{
+    dmov_s *cmd = cmdlist;
+    unsigned *ptr = ptrlist;
+    unsigned *data = ptrlist + 4;
+    char buf[3];
+
+    /* Check first page of this block */
+    if(page & 63)
+        page = page - (page & 63);
+
+    /* Check bad block marker */
+    data[0] = NAND_CMD_PAGE_READ;   /* command */
+
+    /* addr0 */
+    if (CFG1 & CFG1_WIDE_FLASH)
+        data[1] = (page << 16) | (0x630 >> 1);
+    else
+        data[1] = (page << 16) | 0x630;
+
+    data[2] = (page >> 16) & 0xff;                      /* addr1   */
+    data[3] = 0 | 4;                                    /* chipsel */
+    data[4] = NAND_CFG0_RAW & ~(7U << 6);               /* cfg0    */
+    data[5] = NAND_CFG1_RAW | (CFG1 & CFG1_WIDE_FLASH); /* cfg1    */
+    data[6] = 1;
+    data[7] = CLEAN_DATA_32;    /* flash status */
+    data[8] = CLEAN_DATA_32;    /* buf status   */
+
+    cmd[0].cmd = DST_CRCI_NAND_CMD | CMD_OCB;
+    cmd[0].src = paddr(&data[0]);
+    cmd[0].dst = NAND_FLASH_CMD;
+    cmd[0].len = 16;
+
+    cmd[1].cmd = 0;
+    cmd[1].src = paddr(&data[4]);
+    cmd[1].dst = NAND_DEV0_CFG0;
+    cmd[1].len = 8;
+
+    cmd[2].cmd = 0;
+    cmd[2].src = paddr(&data[6]);
+    cmd[2].dst = NAND_EXEC_CMD;
+    cmd[2].len = 4;
+
+    cmd[3].cmd = SRC_CRCI_NAND_DATA;
+    cmd[3].src = NAND_FLASH_STATUS;
+    cmd[3].dst = paddr(&data[7]);
+    cmd[3].len = 8;
+
+    cmd[4].cmd = CMD_OCU | CMD_LC;
+    cmd[4].src = NAND_FLASH_BUFFER + 464;
+    cmd[4].dst = paddr(&buf);
+    cmd[4].len = 4;
+
+    ptr[0] = (paddr(cmd) >> 3) | CMD_PTR_LP;
+
+    dmov_exec_cmdptr(DMOV_NAND_CHAN, ptr);
+
+#if VERBOSE
+    dprintf("status: %x\n", data[7]);
+#endif
+
+        /* we fail if there was an operation error, a mpu error, or the
+        ** erase success bit was not set.
+        */
+    if(data[7] & 0x110) return -1;
+
+    /* Check for bad block marker byte */
+    if (CFG1 & CFG1_WIDE_FLASH) {
+        if (buf[0] != 0xFF || buf[1] != 0xFF)
+            return 1;
+    } else {
+        if (buf[0] != 0xFF)
+            return 1;
+    }
+
+    return 0;
+}
+
 static int flash_nand_erase_block(dmov_s *cmdlist, unsigned *ptrlist,
                                   unsigned page)
 {
     dmov_s *cmd = cmdlist;
     unsigned *ptr = ptrlist;
     unsigned *data = ptrlist + 4;
+    int isbad = 0;
 
         /* only allow erasing on block boundaries */
     if(page & 63) return -1;
 
+    /* Check for bad block and erase only if block is not marked bad */
+    isbad = flash_nand_block_isbad(cmdlist, ptrlist, page);
+
+    if (isbad) {
+        dprintf("skipping @ %d (bad block)\n", page >> 6);
+        return -1;
+    }
+
+    /* Erase block */
     data[0] = NAND_CMD_BLOCK_ERASE;
     data[1] = page;
     data[2] = 0;
@@ -282,6 +374,12 @@ static int _flash_nand_read_page(dmov_s *cmdlist, unsigned *ptrlist,
     unsigned addr = (unsigned) _addr;
     unsigned spareaddr = (unsigned) _spareaddr;
     unsigned n;
+    int isbad = 0;
+
+    /* Check for bad block and read only from a good block */
+    isbad = flash_nand_block_isbad(cmdlist, ptrlist, page);
+    if (isbad)
+        return -2;
 
     data->cmd = NAND_CMD_PAGE_READ_ECC;
     data->addr0 = page << 16;
@@ -1866,6 +1964,19 @@ static int _flash_read_page(dmov_s *cmdlist, unsigned *ptrlist,
     }
 }
 
+static int _flash_block_isbad(dmov_s *cmdlist, unsigned *ptrlist, unsigned page)
+{
+    switch(flash_type) {
+        case FLASH_8BIT_NAND_DEVICE:
+        case FLASH_16BIT_NAND_DEVICE:
+            return flash_nand_block_isbad(cmdlist, ptrlist, page);
+        case FLASH_ONENAND_DEVICE:
+            return 0;
+        default:
+            return -1;
+    }
+}
+
 
 static int _flash_write_page(dmov_s *cmdlist, unsigned *ptrlist,
                              unsigned page, const void *_addr,
@@ -1929,9 +2040,22 @@ int flash_read_ext(ptentry *ptn, unsigned extra_per_page, unsigned offset, void 
     unsigned *spare = (unsigned*) flash_spare;
     unsigned errors = 0;
     unsigned char *image = data;
+    unsigned current_block = (page - (page & 63)) >> 6;
+    unsigned start_block = ptn->start;
+    int result = 0;
+    int isbad = 0;
 
     if(offset & 2047)
         return -1;
+
+    // Adjust page offset based on number of bad blocks from start to current page
+    while (start_block < current_block) {
+        isbad = _flash_block_isbad(flash_cmdlist, flash_ptrlist, start_block*64);
+        if (isbad)
+            page += 64;
+
+        start_block++;
+    }
 
     while(page < lastpage) {
         if(count == 0) {
@@ -1939,10 +2063,22 @@ int flash_read_ext(ptentry *ptn, unsigned extra_per_page, unsigned offset, void 
             return 0;
         }
 
-        if(_flash_read_page(flash_cmdlist, flash_ptrlist, page++, image, spare)) {
+        result = _flash_read_page(flash_cmdlist, flash_ptrlist, page, image, spare);
+
+        if (result == -1) {
+            // bad page, go to next page
+            page++;
             errors++;
             continue;
         }
+        else if (result == -2) {
+            // bad block, go to next block same offset
+            page += 64;
+            errors++;
+            continue;
+        }
+
+        page++;
         image += 2048;
         memcpy(image, spare, extra_per_page);
         image += extra_per_page;
