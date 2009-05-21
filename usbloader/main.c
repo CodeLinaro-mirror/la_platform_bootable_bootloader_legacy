@@ -88,8 +88,6 @@ static void print_modem_build_id( void )
     unsigned msm_version_major = 0, msm_version_minor = 0;
 
 #ifdef USE_SMEM
-    smem_init();
-
     modem_build_id =
            (struct smem_build_id*)smem_get_entry( SMEM_BUILD_ID_LOCATION,
                                                &build_id_struct_len );
@@ -376,6 +374,9 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     const char *cmdline = 0;
     int n;
     int usb_initialized = 0;
+#ifdef USE_SMEM
+    smem_init();
+#endif
     
     arm11_clock_init();
 

@@ -31,6 +31,12 @@
 #include <msm7k/gpt.h>
 #include <msm7k/shared.h>
 
+#ifdef SURF7X2X
+    #define SMEM_SPINLOCK_ARRAY_INDEX       7
+    #define CLK_REGIME_SPINLOCK_INDEX       7
+    #define NULL                            0x0
+#endif
+
 static inline unsigned rd_cycle_count(void) 
 {
     unsigned cc;
@@ -324,6 +330,17 @@ void arm11_clock_init(void)
 {
     unsigned *x = tbl;
 
+#ifdef SURF7X2X
+    unsigned int *smem_clkregim_spinlock_addr = (unsigned int *) \
+    smem_get_entry(SMEM_SPINLOCK_ARRAY_INDEX, NULL) + CLK_REGIME_SPINLOCK_INDEX;
+
+    acquire_smem_spinlock(smem_clkregim_spinlock_addr);
+
+    pll_enable(2);
+
+    release_smem_spinlock(smem_clkregim_spinlock_addr);
+#endif
+
     while(*x) {
         unsigned *ptr = (unsigned*) *x++;
         unsigned val = *x++;
@@ -331,5 +348,3 @@ void arm11_clock_init(void)
         udelay(50);
     }
 }
-
-

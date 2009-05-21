@@ -30,6 +30,26 @@
 #include <boot/boot.h>
 #include <msm7k/shared.h>
 
+#ifdef SURF7X2X
+    #define CLK_CTL_BASE                    0xa8600000
+    #define PLL_n_MODE_OFFSET               0x300 + 28
+    #define NUM_OF_SOURCES                  12
+    #define PLL_n_SOURCE_ARRAY_INDEX        7
+    #define SMEM_CLK_REGIME_SOURCE_INDEX    337
+    #define PLL_TO_ENABLE                   2
+    #define NULL                            0x0
+
+    typedef struct
+    {
+        unsigned int    version;
+        struct
+        {
+            unsigned int  state;
+            unsigned int  votes;
+        }sources[NUM_OF_SOURCES];
+    }smem_clkregim_source_type;
+#endif
+
 static void get_version(char *s, unsigned id)
 {
     unsigned *ver = (unsigned*) MSM7K_VERSION;
@@ -201,4 +221,91 @@ int vreg_set_level(unsigned id, unsigned level)
     return msm_proc_comm(PCOM_VREG_SET_LEVEL, &id, &level);
 }
 
+#ifdef SURF7X2X
+/*  FUNCTION:       acquire_smem_spinlock
+ *
+ *  DESCRIPTION:    This function tries to lock the shared memory to enable pll by using
+ *                  data memory barrier and load register exclusive instructions. The address
+ *                  for locking is given by function smem_get_entry along with information given
+ *                  by macros SMEM_SPINLOCK_ARRAY_INDEX and CLK_REGIME_SPINLOCK_INDEX about
+ *                  index into the shared memory. Nonzero value indicates that lock is in use.
+ *
+ *                  This function is only used for 7X27 target.
+ *
+ *  PARAMETERS:     smem_spinlock_addr - Memory address for locking Shared memory
+ */
+void acquire_smem_spinlock(unsigned int *smem_spinlock_addr)
+{
+    unsigned int locked = 1;
 
+    asm(
+    "MOV        r12, %[addr]\n\t"
+    "MOV        r1, %[LOCKED]\n\t"
+    "MOV        r5, #0\n\t"
+
+    "spin_lock:\n\t"
+    "MCR        p15, 0, r5, c7, c10, 5\n\t"
+    "LDREX      r0, [r12]\n\t"
+    "CMP        r0, %[LOCKED]\n\t"
+    "STREXNE    r0, r1, [r12]\n\t"
+    "CMPNE      r0, #1\n\t"
+    "BEQ        spin_lock\n\t"
+    :
+    : [addr] "r" (smem_spinlock_addr), [LOCKED] "r" (locked)
+    : "r0", "r1", "r5", "r12"
+    );
+}
+
+/*  FUNCTION:       pll_enable
+ *
+ *  DESCRIPTION:    This function enables pll by writing onto the shared memory which has
+ *                  already been locked.
+ *
+ *                  This function is only used for 7X27 target.
+ *
+ *  PARAMETERS:     pll_to_enable - Gives the number of the pll to enable
+ */
+void pll_enable(unsigned int pll_to_enable)
+{
+    smem_clkregim_source_type *smem_clkregim_sources = (smem_clkregim_source_type *) \
+    smem_get_entry(SMEM_CLK_REGIME_SOURCE_INDEX, NULL);
+    unsigned int *pll_n_mode_addr = (unsigned int *) (CLK_CTL_BASE + PLL_n_MODE_OFFSET * \
+    pll_to_enable);
+
+    smem_clkregim_sources->sources[PLL_n_SOURCE_ARRAY_INDEX + pll_to_enable].votes |= 2;
+
+    if(smem_clkregim_sources->sources[PLL_n_SOURCE_ARRAY_INDEX + pll_to_enable].state == 0)
+    {
+        *pll_n_mode_addr = (unsigned int)0x06;
+        udelay(50);
+        *pll_n_mode_addr = (unsigned int)0x07;
+        smem_clkregim_sources->sources[PLL_n_SOURCE_ARRAY_INDEX + pll_to_enable].state = 1;
+    }
+}
+
+/*  FUNCTION:       release_smem_spinlock
+ *
+ *  DESCRIPTION:    Releasing the lock on pll using swap and data memory barrier instructions.
+ *                  The smem_get_entry function is used similarly as used in
+ *                  acquire_smem_clkregim_spinlock() function.
+ *
+ *                  This function is only used for 7X27 target.
+ *
+ *  PARAMETERS:     smem_spinlock_addr - Memory address for unlocking Shared memory
+ */
+void release_smem_spinlock(unsigned int *smem_spinlock_addr)
+{
+    unsigned int unlock = 0;
+
+    asm(
+    "MOV        r12, %[addr]\n\t"
+    "MOV        r1, %[UNLOCK]\n\t"
+    "MOV        r5, #0\n\t"
+    "MCR        p15, 0, r5, c7, c10, 5\n\t"
+    "STR        r1, [r12]\n\t"
+    :
+    : [addr] "r" (smem_spinlock_addr), [UNLOCK] "r" (unlock)
+    : "r1", "r5", "r12"
+    );
+}
+#endif

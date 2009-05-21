@@ -132,6 +132,12 @@ int clock_set_rate(unsigned id, unsigned hz);
 int clock_get_rate(unsigned id);
 int clock_enable_pll(unsigned id);
 
+#ifdef SURF7X2X
+    void acquire_smem_spinlock(unsigned int *);
+    void pll_enable(unsigned int);
+    void release_smem_spinlock(unsigned int *);
+#endif
+
 int vreg_enable(unsigned id);
 int vreg_disable(unsigned id);
 int vreg_set_level(unsigned id, unsigned mv);
