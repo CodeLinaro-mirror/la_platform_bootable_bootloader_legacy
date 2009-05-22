@@ -46,9 +46,6 @@
 #define ADDR_TAGS    0x10000100
 #endif
 
-/* Ratio of USB poll to keypad pull when in USB charging mode */
-#define USB_KEYPAD_EXEC_RATIO 10
-
 static void create_atags(unsigned taddr, const char *cmdline,
                          unsigned raddr, unsigned rsize)
 {
@@ -177,8 +174,15 @@ int boot_linux_from_flash(void)
 }
 
 void usbloader_init(void);
+void usb_poll(void);
 void uart_putc(unsigned);
 const char *get_fastboot_version(void);
+
+#ifdef SURF8K
+int      is_usb_connect(void);
+void     usb_charger_reset(void);
+unsigned is_usb_charging(void);
+#endif
 
 extern unsigned linux_type;
 extern unsigned linux_tags;
@@ -243,7 +247,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 {    
     const char *cmdline = 0;
     int n;
-    unsigned int count = 0;
+    int usb_initialized = 0;
     
     arm11_clock_init();
 
@@ -283,6 +287,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 #ifdef BOOT_DEBUG
     dprintf_set_putc(uart_putc);
 #endif
+
     if(linux_tags == 0) {
             /* generate atags containing partitions 
              * from the bootloader, etc 
@@ -303,16 +308,15 @@ int _main(unsigned zero, unsigned type, unsigned tags)
         }
     }
 
-    usbloader_init();
-
-    flash_dump_ptn();
-    flash_init();
-
     cprintf("\n\nUSB FastBoot:  V%s\n", get_fastboot_version());
     cprintf("Machine ID:    %d v%d\n", linux_type, revision);
     cprintf("Build Date:    "__DATE__", "__TIME__"\n\n");
 
     cprintf("Serial Number: %s\n\n", serialno[0] ? serialno : "UNKNOWN");
+
+    flash_dump_ptn();
+
+    flash_init();
 
     /* keypad is scanned for any key pressed */
     for(n = 0; n < KEYPAD_DELAY; n++) {
@@ -320,14 +324,22 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     }
 
 #ifdef SURF8K
+    usbloader_init();
+    usb_initialized = 1;
+
     if(is_usb_connect() && !boot_from_flash) {
         /* scan the keyboard and detect charger and start charging */
         cprintf("Charging...\n");
         for(;;) {
-            if (count++ % USB_KEYPAD_EXEC_RATIO == 0)
+            if(is_usb_charging()) {
+                /* if USB charging is in progress, pull both USB and keypad */
                 boot_poll();
-            else
+            } else {
+                /* USB charging suspended; this is due to in-progress data transfer
+                   so poll only the USB
+                */
                 usb_poll();
+            }
 
             if(stop_charging) {
                 cprintf("STOP Charging...\n");
@@ -342,6 +354,10 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     if (boot_from_flash) {
         cprintf("\n ** BOOTING LINUX FROM FLASH **\n");
         boot_linux_from_flash();
+    }
+
+    if (!usb_initialized) {
+        usbloader_init();
     }
 
     for(;;) {
