@@ -60,6 +60,8 @@ struct ept_queue_head *epts = 0;
 static int usb_online = 0;
 static int usb_highspeed = 0;
 
+static int usb_chg_detect_type(void);
+
 struct usb_endpoint *usb_endpoint_alloc(unsigned num, unsigned in, unsigned max_pkt)
 {
     struct usb_endpoint *ept;
@@ -404,14 +406,16 @@ void usb_poll(void)
 {
     struct usb_endpoint *ept;
     unsigned n;
-    static unsigned display_counter = 0;
+    int usb_connected;
 
    //User might have switched from host pc to wall charger. So keep checking
    //every time we are in the loop
 
    if(ENABLE_CHARGING == TRUE)
    {
-      if(is_usb_cable_connected() && !charger_connected)
+      usb_connected = is_usb_cable_connected();
+
+      if(usb_connected && !charger_connected)
       {
          mdelay(20);
          /* go to RUN mode (D+ pullup enable) */
@@ -420,7 +424,7 @@ void usb_poll(void)
          usb_chg_detect_type();
          charger_connected = TRUE;
       }
-      else if(!is_usb_cable_connected() && charger_connected)
+      else if(!usb_connected && charger_connected)
       {
          /* disable D+ pull-up */
          writel(0x00080000, USB_USBCMD);
@@ -445,12 +449,8 @@ void usb_poll(void)
       }
 
       if(WALL_CHARGER == TRUE || HOST_CHARGER == TRUE){
-         if( display_counter >=(KEYPAD_DELAY*10)){//battery charging image flushed after a delay of KEYPAD_DELAY.
-            display_counter=0;
-            battery_charging_image();
-         }
+         battery_charging_image();
       }
-      display_counter++;
    } else if ((readl(USB_USBCMD) & 0x01) == 0){
       writel(0x00080001, USB_USBCMD);
    }
@@ -541,28 +541,26 @@ void usb_poll(void)
  * */
 int usb_chg_detect_type(void)
 {
-   int ret = CHG_UNDEFINED;
+    int ret = CHG_UNDEFINED;
 
-   if(ENABLE_CHARGING)
-   {
-      if ((readl(USB_PORTSC) & PORTSC_LS) == PORTSC_LS)
-      {
-         if(charger_usb_is_charger_connected() == TRUE) {
+    if ((readl(USB_PORTSC) & PORTSC_LS) == PORTSC_LS)
+    {
+        if(charger_usb_is_charger_connected() == TRUE) {
             WALL_CHARGER = TRUE;
             HOST_CHARGER = FALSE;
             charger_usb_i(1500);
             ret = CHG_WALL;
-         }
-      }
-      else
-      {
-         if(charger_usb_is_pc_connected() == TRUE) {
+        }
+    }
+    else
+    {
+        if(charger_usb_is_pc_connected() == TRUE) {
             WALL_CHARGER = FALSE;
             HOST_CHARGER = TRUE;
             ret = CHG_HOST_PC;
-         }
-      }
-   }
+        }
+    }
+    return ret;
 }
 
 /* check if USB cable is connected
@@ -572,23 +570,27 @@ int usb_chg_detect_type(void)
  */
 int is_usb_cable_connected(void)
 {
-   /*Verify B Session Valid Bit to verify vbus status*/
-   if (B_SESSION_VALID & readl(USB_OTGSC))   {
-      return 1;
-   } else {
-      return 0;
-   }
+    /*Verify B Session Valid Bit to verify vbus status*/
+    if (B_SESSION_VALID & readl(USB_OTGSC)) {
+        return 1;
+    } else {
+        return 0;
+    }
 }
 
 void usb_charger_reset_8k(void)
 {
-   WALL_CHARGER = FALSE;
-   HOST_CHARGER = FALSE;
-   charger_usb_i(0);
+    WALL_CHARGER = FALSE;
+    HOST_CHARGER = FALSE;
+    charger_usb_i(0);
 }
 
-
-void usb_stop_charging(void)
+void usb_stop_charging(unsigned stop_charging)
 {
-   ENABLE_CHARGING = FALSE;
+    ENABLE_CHARGING = !stop_charging;
+}
+
+inline unsigned is_usb_charging(void)
+{
+    return ENABLE_CHARGING;
 }

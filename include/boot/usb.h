@@ -124,11 +124,10 @@ void usb_poll(void);
 void usb_status(unsigned online, unsigned highspeed);
 
 #ifdef SURF8K
-int usb_chg_detect_type(void);
 int is_usb_cable_connected(void);
 void usb_charger_reset_8k(void);
-void usb_stop_charging(void);
-void usb_poll_new(void);
+void usb_stop_charging(unsigned);
+unsigned is_usb_charging(void);
 #endif
 
 #endif
