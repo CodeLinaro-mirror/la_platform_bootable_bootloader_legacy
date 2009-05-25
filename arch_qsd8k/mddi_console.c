@@ -30,8 +30,12 @@
 #include <boot/boot.h>
 #include <boot/font5x12.h>
 
+/* Rate of battery charging image update (higher = slower) */
+#define BATT_IMG_UPDATE_CYCLE 500
+
 static unsigned short BGCOLOR = 0x001F;
 static unsigned short FGCOLOR = 0xFFFF;
+
 unsigned charger_connected = FALSE;
 
 static void drawglyph(unsigned short *pixels, unsigned short paint,
@@ -157,16 +161,15 @@ void console_init(void)
  * 1. Animated bar showing the battery is charging
  */
 
-void battery_charging_image()
+inline void battery_charging_image()
 {
-
    unsigned short *dst = mddi_framebuffer();
    unsigned short *mod_dst;
    unsigned short bar_width = 480 * 15;
    unsigned short bar_height = 15;
-   static unsigned FLAG = 1;
    static unsigned short color = 0x0000;
-   int i = 0;
+   static int update_counter = 0;
+   static int anim_seq = 0;
    int j = 0;
    int k = 0;
 #if 0
@@ -179,18 +182,25 @@ void battery_charging_image()
    else
 #endif
 
-   if(charger_connected)
+   if(charger_connected && (++update_counter > BATT_IMG_UPDATE_CYCLE))
    {
-      for (i = 0; i < 4; i++) {
-         bar_width = (i + 1) * 120;
-         for (j = 0; j < bar_height; j++) {
-            mod_dst =  dst + j * 480;
-            for (k = 0; k < bar_width; k++ ) {
-               *mod_dst++ = color;
-            }
+      /* Reset update counter */
+      update_counter = 0;
+
+      bar_width = (anim_seq + 1) * 120;
+      for (j = 0; j < bar_height; j++) {
+         mod_dst =  dst + j * 480;
+         for (k = 0; k < bar_width; k++ ) {
+            *mod_dst++ = color;
          }
-         console_flush();
       }
-      color = ~color;
+      console_flush();
+
+      anim_seq++;
+      if (anim_seq > 3) {
+         /* Cycle through battery animation */
+         anim_seq = 0;
+         color = ~color;
+      }
    }
 }

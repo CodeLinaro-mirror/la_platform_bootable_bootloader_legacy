@@ -47,7 +47,7 @@ LOCAL_CFLAGS := -O2 -g -W -Wall
 LOCAL_CFLAGS += -march=armv6
 
 ifneq (, $(filter qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
-  LOCAL_CFLAGS += -DQCOM_SCORPION
+  LOCAL_CFLAGS += -DQCOM_SCORPION -DSURF8K
 
   ifeq ($(TARGET_PRODUCT), qsd8250_surf)
     LOCAL_SRC_FILES += lcdc.c

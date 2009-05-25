@@ -317,6 +317,10 @@ static void usb_rx_data_complete(struct usb_request *req, unsigned actual, int s
     if(rx_length > 0) {
         rx_data();
     } else {
+#ifdef SURF8K
+        /* Resume USB battery charging if possible */
+        usb_stop_charging(FALSE);
+#endif
         tx_status("OKAY");
         rx_cmd();
     }
@@ -424,6 +428,10 @@ static void usb_rx_cmd_complete(struct usb_request *req, unsigned actual, int st
         dprintf("recv data addr=%x size=%x\n", rx_addr, rx_length); 
         strcpy(status,"DATA");
         num_to_hex8(rx_length, status + 4);
+#ifdef SURF8K
+        /* Suspend USB battery charging if active */
+        usb_stop_charging(TRUE);
+#endif
         tx_status(status);
         rx_data();
         return;
@@ -560,17 +568,15 @@ void usbloader_init(void)
 
 }
 
+#ifdef SURF8K
 void usb_charger_reset(void)
 {
-#ifdef SURF8K
-   usb_stop_charging();
-   usb_charger_reset_8k();
-#endif
+    usb_stop_charging(TRUE);
+    usb_charger_reset_8k();
 }
 
 int is_usb_connect(void)
 {
-#ifdef SURF8K
-   return is_usb_cable_connected();
-#endif
+    return is_usb_cable_connected();
 }
+#endif
