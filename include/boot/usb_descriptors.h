@@ -71,7 +71,7 @@ static unsigned char config_desc[] = {
     0x01,            // config value
     0x00,            // config string
     0x80,            // attributes
-    0x80,            // XXX max power (250ma)
+    0xFA,            // XXX max power (500ma)
 
     0x09,            // length
     TYPE_INTERFACE,

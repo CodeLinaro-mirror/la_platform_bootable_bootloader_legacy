@@ -1,7 +1,8 @@
 /*
  * Copyright (c) 2008, Google Inc.
  * All rights reserved.
- *
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
  * are met:
@@ -169,6 +170,12 @@ int clock_get_rate(unsigned id)
     } else {
         return (int) id;
     }
+}
+
+int clock_enable_pll(unsigned id)
+{
+    unsigned ena = 1;
+    return msm_proc_comm(PCOM_CLKCTL_RPC_PLL_REQUEST, &id, &ena);
 }
 
 void reboot(void)

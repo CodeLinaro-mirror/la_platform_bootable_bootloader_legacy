@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2008, Google Inc.
  * All rights reserved.
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -29,7 +30,11 @@
 #ifndef MSM7K_SHARED_H
 #define MSM7K_SHARED_H
 
+#ifndef SURF7X2X
 #define MSM7K_SHARED_PHYS  0x01F00000
+#else  /* MSM 7X27 */
+#define MSM7K_SHARED_PHYS  0x00100000
+#endif
 
 #define MSM7K_VERSION (MSM7K_SHARED_PHYS + 0x40)
 
@@ -125,6 +130,7 @@ int clock_enable(unsigned id);
 int clock_disable(unsigned id);
 int clock_set_rate(unsigned id, unsigned hz);
 int clock_get_rate(unsigned id);
+int clock_enable_pll(unsigned id);
 
 int vreg_enable(unsigned id);
 int vreg_disable(unsigned id);

@@ -11,6 +11,19 @@ LOCAL_CFLAGS := -O2 -g -W -Wall
 LOCAL_CFLAGS += -march=armv6
 LOCAL_CFLAGS += -DPRODUCTNAME='"$(strip $(TARGET_BOOTLOADER_BOARD_NAME))"'
 
+ifneq (, $(filter qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
+  LOCAL_C_INCLUDES += vendor/qcom-proprietary/hardware/scorpion
+  LOCAL_CFLAGS += -DQCOM_SCORPION -DSURF8K
+endif
+
+ifneq (, $(filter msm7627_surf msm7627_ffa, $(TARGET_PRODUCT)))
+  LOCAL_CFLAGS += -DSURF7X2X
+
+  ifeq (msm7627_ffa, $(TARGET_PRODUCT))
+    LOCAL_CFLAGS += -DFFA7627_BYPASS_CONSOLE_INIT
+  endif
+endif
+
 LOCAL_MODULE := usbloader
 
 LOCAL_MODULE_PATH := $(PRODUCT_OUT)
