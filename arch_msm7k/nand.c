@@ -757,12 +757,46 @@ struct data_onenand_erase {
    unsigned data6;
 };
 
+
+static int _flash_onenand_read_page(dmov_s *cmdlist, unsigned *ptrlist,
+                                    unsigned page, void *_addr,
+                                    void *_spareaddr, unsigned raw_mode);
+
+
+static int flash_onenand_block_isbad(dmov_s *cmdlist, unsigned *ptrlist,
+                                     unsigned page)
+{
+    unsigned char page_data[2112];
+    unsigned char *oobptr = &(page_data[2048]);
+
+    /* Going to first page of the block */
+    if(page & 63)
+        page = page - (page & 63);
+
+    /* Reading page in raw mode */
+    if (_flash_onenand_read_page(cmdlist, ptrlist,page, page_data, 0, 1))
+        return 1;
+
+    /* Checking if block is bad */
+    if ((oobptr[0] != 0xFF)  || (oobptr[1] != 0xFF)  ||
+        (oobptr[16] != 0xFF) || (oobptr[17] != 0xFF) ||
+        (oobptr[32] != 0xFF) || (oobptr[33] != 0xFF) ||
+        (oobptr[48] != 0xFF) || (oobptr[49] != 0xFF)
+       )
+    {
+        return 1;
+    }
+    return 0;
+}
+
 static int flash_onenand_erase_block(dmov_s *cmdlist, unsigned *ptrlist,
                                      unsigned page)
 {
    dmov_s *cmd = cmdlist;
    unsigned *ptr = ptrlist;
    struct data_onenand_erase *data = (void *)ptrlist + 4;
+   int isbad = 0;
+
    unsigned erasesize = (2048 << 6);
    unsigned onenand_startaddr1 = DEVICE_FLASHCORE_0 | (page*2048)/erasesize;
    unsigned onenand_startaddr8 = 0x0000;
@@ -775,6 +809,15 @@ static int flash_onenand_erase_block(dmov_s *cmdlist, unsigned *ptrlist,
 
    if((page*2048) & (erasesize-1)) return -1;
 
+   /* Check for bad block and erase only if block is not marked bad */
+   isbad = flash_onenand_block_isbad(cmdlist, ptrlist, page);
+   if (isbad)
+   {
+        dprintf("skipping @ %d (bad block)\n", page >> 6);
+        return -1;
+   }
+
+   /*Erase block*/
    onenand_startaddr1 = DEVICE_FLASHCORE_0 |
                ((page*2048) / (erasesize));
    onenand_startaddr8 = 0x0000;
@@ -1054,7 +1097,8 @@ struct data_onenand_read {
 
 
 static int _flash_onenand_read_page(dmov_s *cmdlist, unsigned *ptrlist,
-                                   unsigned page, void *_addr, void *_spareaddr)
+                                   unsigned page, void *_addr, void *_spareaddr,
+                                   unsigned raw_mode)
 {
     dmov_s *cmd = cmdlist;
     unsigned *ptr = ptrlist;
@@ -1072,11 +1116,20 @@ static int _flash_onenand_read_page(dmov_s *cmdlist, unsigned *ptrlist,
                                        (erasesize - 1)) / writesize) << 2;
     unsigned onenand_startaddr2 = DEVICE_BUFFERRAM_0 << 15;
     unsigned onenand_startbuffer = DATARAM0_0 << 8;
-    unsigned onenand_sysconfig1 = ONENAND_SYSCFG1_ECCENA;
+    unsigned onenand_sysconfig1 = (raw_mode == 1) ? ONENAND_SYSCFG1_ECCDIS :\
+                                                    ONENAND_SYSCFG1_ECCENA;
 
     unsigned controller_status;
     unsigned interrupt_status;
     unsigned ecc_status;
+    if (raw_mode != 1)
+    {
+        int isbad = 0;
+        isbad = flash_onenand_block_isbad(cmdlist, ptrlist, page);
+        if (isbad)
+            return -2;
+    }
+
 
    //static int oobfree_offset[8] = {2, 14, 18, 30, 34, 46, 50, 62};
    //static int oobfree_length[8] = {3, 2, 3, 2, 3, 2, 3, 2};
@@ -1343,6 +1396,46 @@ static int _flash_onenand_read_page(dmov_s *cmdlist, unsigned *ptrlist,
           curr_addr += 512;
           cmd++;
        }
+    }
+
+    /* Read oob bytes in Raw Mode */
+    if (raw_mode == 1)
+    {
+          /* Block on cmd ready and write CMD register */
+          cmd->cmd = DST_CRCI_NAND_CMD;
+          cmd->src = paddr(&data->sfcmd[7]);
+          cmd->dst = NAND_SFLASHC_CMD;
+          cmd->len = 4;
+          cmd++;
+
+          /* Write the MACRO1 register */
+          cmd->cmd = 0;
+          cmd->src = paddr(&data->macro[4]);
+          cmd->dst = NAND_MACRO1_REG;
+          cmd->len = 4;
+          cmd++;
+
+          /* Kick the execute command */
+          cmd->cmd = 0;
+          cmd->src = paddr(&data->sfexec);
+          cmd->dst = NAND_SFLASHC_EXEC_CMD;
+          cmd->len = 4;
+          cmd++;
+
+          /* Block on data rdy, & read status register */
+          cmd->cmd = SRC_CRCI_NAND_DATA;
+          cmd->src = NAND_SFLASHC_STATUS;
+          cmd->dst = paddr(&data->sfstat[7]);
+          cmd->len = 4;
+          cmd++;
+
+          /* Transfer nand ctlr buf contents to usr buf */
+          cmd->cmd = 0;
+          cmd->src = NAND_FLASH_BUFFER;
+          cmd->dst = curr_addr;
+          cmd->len = 64;
+          curr_addr += 64;
+          cmd++;
     }
 
    /*************************************************************/
@@ -1958,7 +2051,7 @@ static int _flash_read_page(dmov_s *cmdlist, unsigned *ptrlist,
         case FLASH_16BIT_NAND_DEVICE:
             return _flash_nand_read_page(cmdlist, ptrlist, page, _addr, _spareaddr);
         case FLASH_ONENAND_DEVICE:
-            return _flash_onenand_read_page(cmdlist, ptrlist, page, _addr, _spareaddr);
+            return _flash_onenand_read_page(cmdlist, ptrlist, page, _addr, _spareaddr, 0);
         default:
             return -1;
     }
@@ -1971,7 +2064,7 @@ static int _flash_block_isbad(dmov_s *cmdlist, unsigned *ptrlist, unsigned page)
         case FLASH_16BIT_NAND_DEVICE:
             return flash_nand_block_isbad(cmdlist, ptrlist, page);
         case FLASH_ONENAND_DEVICE:
-            return 0;
+            return flash_onenand_block_isbad(cmdlist, ptrlist, page);
         default:
             return -1;
     }
