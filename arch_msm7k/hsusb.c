@@ -367,14 +367,6 @@ void usb_init(void)
 
     writel(0xffffffff, USB_ENDPTFLUSH);
     
-#ifdef SURF7X2X
-    /* Try to raise amplitude to 400mV */
-    ulpi_write(ulpi_read(ULPI_CONFIG_REG) | 0x0c, ULPI_CONFIG_REG);
-
-    writel(0, USB_SBUSCFG);
-    writel(0, USB_AHBMODE);
-#endif
-
         /* go to RUN mode (D+ pullup enable) */
     writel(0x00080001, USB_USBCMD);
 
