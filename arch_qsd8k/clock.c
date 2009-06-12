@@ -143,6 +143,8 @@ void print_cpu_speed(void)
 #define SCPLL_CTLE 0xA8800010
 #define SCPLL_STAT 0xA8800018
 
+
+#if TESTCASE
 #if FROM_APPSBOOT_MBN
 static unsigned tbl_old[] = {
     C, 0x640000,
@@ -215,21 +217,20 @@ static unsigned tbl[] = {
 #undef C
 #undef S
 
-#if TESTCASE
-unsigned cc_div[16] = { 
-	1, 2, 3, 4,  5, 8, 6, 16,  
-	1, 1, 1, 1,  1, 1, 1, 32  /* guess */ 
+unsigned cc_div[16] = {
+	1, 2, 3, 4,  5, 8, 6, 16,
+	1, 1, 1, 1,  1, 1, 1, 32  /* guess */
 };
 
 unsigned cc_base[4] = {
-	19200000,
+    19200000,
     245760000,
     800000000,
     0
 };
 
 unsigned cs_div[4] = {
-	1, 2, 3, 4
+    1, 2, 3, 4
 };
 
 void info(unsigned c, unsigned s)
@@ -245,7 +246,7 @@ void info(unsigned c, unsigned s)
         src_sel = (c >> 12) & 0x7;
         src_div = (c >> 8) & 0xF;
     }
-    
+
     unsigned src = s & 1;
     unsigned pdiv = cs_div[(s >> 1) & 3];
     unsigned div = cc_div[src_div];
@@ -258,8 +259,7 @@ void info(unsigned c, unsigned s)
             c, s, src, pdiv, src_sel, div, cps, clk);
 }
 
-
-void arm11_clock_test(void) 
+void arm11_clock_test(void)
 {
     unsigned c, s;
     unsigned *x = tbl;
@@ -277,29 +277,20 @@ void arm11_clock_test(void)
         }
     }
 }
-#endif
+#endif  /* TESTCASE */
 
-void arm11_clock_init(void) 
+
+void arm11_clock_init(void)
 {
     unsigned val;
 
-    /* Init PLL */
+    /* Init Scorpion PLL */
     writel(0x0, SCPLL_CTL);
     writel(0x00400002, SCPLL_CTL);
     writel(0x00600004, SCPLL_CTL);
     udelay(100);
     while(readl(SCPLL_STAT) & 0x2);
     writel(0x0, SCPLL_CTL);
-
-    /* Set pll to 768 MHz */
-    while(readl(SCPLL_STAT) & 0x3);
-    val = readl(SCPLL_CTLE);
-    val &= ~(0x3F << 3);
-    val |= (0x14 << 3); // Use 0x1A instead of 0x14 for 998MHz
-    val &= ~(0x3 << 0);
-    val |= (4 << 0);  // SHOT_SWITCH
-    writel(val, SCPLL_CTLE);
-    writel(0x00600007, SCPLL_CTL);
 
     /* Enable pll */
     while(readl(SCPLL_STAT) & 0x1);
@@ -311,7 +302,31 @@ void arm11_clock_init(void)
     val = readl(SCPLL_CTL);
     val |= 0x7;
     writel(val, SCPLL_CTL);
-    udelay(62);
+    udelay(200);
+
+    /* For Scorpion PLL, must first SHOT to 384MHz then HOP to 768MHz */
+
+    /* Set pll to 384 MHz */
+    while(readl(SCPLL_STAT) & 0x3);
+    val = readl(SCPLL_CTLE);
+    val &= ~(0x3F << 3);
+    val |= (0xA << 3);
+    val &= ~(0x3 << 0);
+    val |= (4 << 0);  // SHOT method
+    writel(val, SCPLL_CTLE);
+    writel(0x00600007, SCPLL_CTL);
+    udelay(800);
+
+    /* HOP to 768MHz */
+    while(readl(SCPLL_STAT) & 0x3);
+    val = readl(SCPLL_CTLE);
+    val &= ~(0x3F << 3);
+    val |= (0x14 << 3); // Use 0x1A instead of 0x14 for 998MHz
+    val &= ~(0x3 << 0);
+    val |= (5 << 0);  // HOP method
+    writel(val, SCPLL_CTLE);
+    writel(0x00600007, SCPLL_CTL);
+    udelay(100);
 
     val = readl(A11S_CLK_SEL);
     val &= ~(0x3 << 1);
@@ -319,18 +334,11 @@ void arm11_clock_init(void)
     writel(val, A11S_CLK_SEL);
 }
 
-void arm11_clock_init_nw(void) 
+void arm11_clock_init_nw(void)
 {
-    unsigned *x = tbl;
-    unsigned *ptr;
-    unsigned val;
-
-    /* Ramp up freq */
-    while(*x) {
-        ptr = (unsigned*) *x++;
-        val = *x++;
-        *ptr = val;
-        udelay(62);
+    /* Switch to Scorpion PLL if needed */
+    if (((readl(A11S_CLK_SEL) & 0x6) >> 1) != 1) {
+        arm11_clock_init();
     }
 }
 
