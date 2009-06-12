@@ -217,18 +217,30 @@ static int stop_charging = 1;
 void key_changed(unsigned int key, unsigned int down)
 {
     if(!down) return;
-    /* For SURF8K when the device is powered ON with USB connected, the
-     * A11 will stop in the bootloader and start charging code if key is
-     * pressed.
-     * To exit from the charging the stop key needs to be pressed.
-     * If USB is not connected during device power ON the A11 continues with
-     * booting of Android. Only when the stop key is pressed in this scenario
-     * the A11 will stop in the bootloader enabling fastboot. */
 
-    if(key == BOOT_KEY_STOP_BOOT)
-    {
-       boot_from_flash = 0;
-       stop_charging ^= 1;
+    /* For SURF8K, if the STOP_BOOT key is pressed the bootloader will
+     * stop and USB charging of battery will start.  If the key is pressed
+     * again, bootup will resume.
+     *
+     * For all other targets, STOP_BOOT key will bypass normal bootup
+     * and stop at the bootloader.
+     */
+
+    if(key == BOOT_KEY_STOP_BOOT) {
+        if(stop_charging == 0) {
+            boot_from_flash = 1;
+            stop_charging   = 1;
+        }
+        else if(stop_charging == -1) {
+            /* Temporary: intermediate state as the key can sometimes report
+             *   two key down events.
+             */
+            stop_charging   = 0;
+        }
+        else {
+            boot_from_flash = 0;
+            stop_charging   = -1;
+        }
     }
 }
 
@@ -341,7 +353,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
                 usb_poll();
             }
 
-            if(stop_charging) {
+            if(stop_charging == 1) {
                 cprintf("STOP Charging...\n");
                 break;
             }
