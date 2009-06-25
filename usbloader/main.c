@@ -39,7 +39,7 @@
 #define FLASH_PAGE_BITS 11
 
 #ifdef SURF8K
-#define ADDR_TAGS    0x16000100
+#define ADDR_TAGS    0x24000100
 #elif defined(SURF7X2X)
 #define ADDR_TAGS    0x00200100
 #else

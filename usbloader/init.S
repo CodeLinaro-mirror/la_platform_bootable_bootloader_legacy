@@ -72,7 +72,7 @@ start:
 	bne cold_boot
 
 	/* Jump to warm boot code */ 
-	mov r0, #0x16000000
+	mov r0, #0x24000000
 	mov pc, r0	
 	
 cold_boot:

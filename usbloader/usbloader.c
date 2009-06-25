@@ -77,9 +77,9 @@ unsigned linux_type = 0;
 unsigned linux_tags = 0;
 
 #ifdef SURF8K
-unsigned ramdisk_addr = 0x1A000000;
+unsigned ramdisk_addr = 0x28000000;
 unsigned ramdisk_size = 0;
-unsigned kernel_addr = 0x16008000;
+unsigned kernel_addr = 0x24008000;
 unsigned kernel_size = 0;
 #elif defined(SURF7X2X)
 unsigned ramdisk_addr = 0x01200000;
@@ -96,7 +96,7 @@ unsigned kernel_size = 0;
 static void fixup_tags(unsigned *tags, unsigned *out, const char *cmdline)
 {
 #ifdef SURF8K
-    unsigned *newtags = (unsigned *) 0x16004000;
+    unsigned *newtags = (unsigned *) 0x24004000;
 #elif defined(SURF7X2X)
     unsigned *newtags = (unsigned *) 0x00204000;
 #else
@@ -188,7 +188,7 @@ static char cmdline[BOOT_ARGS_SIZE];
 static void boot_linux(void)
 {
 #ifdef SURF8K
-    unsigned *tags = (unsigned*) 0x16000100;
+    unsigned *tags = (unsigned*) 0x24000100;
 #elif defined(SURF7X2X)
     unsigned *tags = (unsigned*) 0x00200100;
 #else
