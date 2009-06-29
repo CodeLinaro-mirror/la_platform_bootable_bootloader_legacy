@@ -126,6 +126,7 @@ static struct flash_identification supported_flash[] =
    {0x5510baad, 0xFFFFFFFF, (256<<20), 1, 2048, (2048<<6), 64, 0}, /*Hynx*/
    {0x004000ec, 0xFFFFFFFF, (256<<20), 0, 2048, (2048<<6), 64, 1}, /*Sams*/
    {0x005c00ec, 0xFFFFFFFF, (256<<20), 0, 2048, (2048<<6), 64, 1}, /*Sams*/
+   {0x005800ec, 0xFFFFFFFF, (256<<20), 0, 2048, (2048<<6), 64, 1}, /*Sams*/
    /* Note: Width flag is 0 for 8 bit Flash and 1 for 16 bit flash      */
    /* Note: Onenand flag is 0 for NAND Flash and 1 for OneNAND flash    */
    /* Note: The First row will be filled at runtime during ONFI probe   */
