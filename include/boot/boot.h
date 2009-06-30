@@ -34,7 +34,7 @@
 #define FALSE 0
 #define BATT_FULL 255
 #ifdef SURF8K
-#define KEYPAD_DELAY 500
+#define KEYPAD_DELAY 150
 #else
 #define KEYPAD_DELAY 50
 #endif
