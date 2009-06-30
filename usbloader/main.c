@@ -35,7 +35,7 @@
 
 #include <bootimg.h>
 
-#define FLASH_PAGE_SIZE 2048
+#define FLASH_PAGE_SIZE 4096
 #define FLASH_PAGE_BITS 11
 
 #ifdef SURF8K
@@ -111,7 +111,7 @@ static void boot_linux(unsigned kaddr)
     entry(0, board_machtype(), ADDR_TAGS);
 }
 
-unsigned char raw_header[2048];
+unsigned char raw_header[4096];
 
 int boot_linux_from_flash(void)
 {
@@ -126,11 +126,11 @@ int boot_linux_from_flash(void)
         return -1;
     }
 
-    if(flash_read(p, offset, raw_header, 2048)) {
+    if(flash_read(p, offset, raw_header, FLASH_PAGE_SIZE)) {
         cprintf("CANNOT READ BOOT IMAGE HEADER\n");
         return -1;
     }
-    offset += 2048;
+    offset += FLASH_PAGE_SIZE;
     
     if(memcmp(hdr->magic, BOOT_MAGIC, BOOT_MAGIC_SIZE)) {
         cprintf("INVALID BOOT IMAGE HEADER\n");

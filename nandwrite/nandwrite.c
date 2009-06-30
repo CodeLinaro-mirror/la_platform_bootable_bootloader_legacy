@@ -31,7 +31,7 @@
 #include <boot/board.h>
 #include <boot/flash.h>
 
-#define FLASH_PAGE_SIZE 2048
+#define FLASH_PAGE_SIZE 4096
 #define FLASH_PAGE_BITS 11
 
 int startswith(const char *str, const char *prefix)
