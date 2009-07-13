@@ -211,17 +211,17 @@ static void boot_linux(void)
 static int init_boot_linux(void)
 {
     boot_img_hdr *hdr = (void*) kernel_addr;
-    unsigned page_mask = 2047;
+    unsigned page_mask = 4095;
     unsigned kernel_actual;
     unsigned ramdisk_actual;
     unsigned second_actual;
     
-    if((kernel_size < 2048) || memcmp(hdr->magic, BOOT_MAGIC, BOOT_MAGIC_SIZE)){
+    if((kernel_size < 4096) || memcmp(hdr->magic, BOOT_MAGIC, BOOT_MAGIC_SIZE)){
         dprintf("bootimg: bad header\n");
         return -1;
     }
 
-    if(hdr->page_size != 2048) {
+    if(hdr->page_size != 2048 &&  hdr->page_size != 4096) {
         dprintf("bootimg: invalid page size\n");
         return -1;
     }
@@ -230,7 +230,7 @@ static int init_boot_linux(void)
     ramdisk_actual = (hdr->ramdisk_size + page_mask) & (~page_mask);
     second_actual = (hdr->second_size + page_mask) & (~page_mask);
     
-    if(kernel_size != (kernel_actual + ramdisk_actual + second_actual + 2048)) {
+    if(kernel_size != (kernel_actual + ramdisk_actual + second_actual + 4096)) {
         dprintf("bootimg: invalid image size");
         return -1;
     }
@@ -254,11 +254,11 @@ static int init_boot_linux(void)
             ramdisk_addr, ramdisk_size);
     
     memcpy((void*) ramdisk_addr, 
-           hdr->magic + 2048 + kernel_actual,
+           hdr->magic + 4096 + kernel_actual,
            ramdisk_size);
     
     memcpy((void*) kernel_addr,
-           hdr->magic + 2048,
+           hdr->magic + 4096,
            kernel_size);
     
     return 0; 
@@ -498,7 +498,7 @@ static void usb_rx_cmd_complete(struct usb_request *req, unsigned actual, int st
         if(!strcmp(ptn->name,"system") || !strcmp(ptn->name,"userdata")) {
             extra = 64;
         } else {
-            kernel_size = (kernel_size + 2047) & (~2047);
+            kernel_size = (kernel_size + 4095) & (~4095);
         }
         dprintf("writing %d bytes to '%s'\n", 
                 kernel_size, ptn->name);
