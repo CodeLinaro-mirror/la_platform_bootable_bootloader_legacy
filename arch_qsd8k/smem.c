@@ -71,19 +71,38 @@ struct smsm_shared
 #define ID_SMD_CHANNELS 13
 #define ID_SHARED_STATE 82
 
+struct smem_shared *shared;
+void smem_init(void)
+{
+    shared = (void*) 0x00100000;
+    
+    dprintf("--- smem info ---\n");
+    dprintf("heap: init=%x free=%x remain=%x\n",
+            shared->heap_info.initialized,
+            shared->heap_info.free_offset,
+            shared->heap_info.heap_remaining);
+}
+
+void * smem_get_entry(unsigned int id, unsigned int *size)
+{
+    struct smem_heap_entry *he;
+    if (!shared->heap_info.initialized)
+            return 0;
+
+    he = &(shared->heap_toc[id]);
+    if(!he->allocated || he->size == 0)
+            return 0;
+
+    if (size)
+            *size = he->size;
+    return ((void *) shared) + he->offset;
+}
 
 void dump_smem_info(void)
 {
     unsigned n;
     struct smem_heap_entry *he;
-    struct smem_shared *shared = (void*) 0x00100000;
-    dprintf("--- smem info ---\n");
-    
-    dprintf("heap: init=%x free=%x remain=%x\n",
-            shared->heap_info.initialized,
-            shared->heap_info.free_offset,
-            shared->heap_info.heap_remaining);
-    
+
     he = shared->heap_toc;
     for(n = 0; n < 128; n++) {
         if(he->allocated) {

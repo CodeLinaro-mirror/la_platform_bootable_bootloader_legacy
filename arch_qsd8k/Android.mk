@@ -39,7 +39,8 @@ LOCAL_SRC_FILES := \
 	uart.c \
 	gpio.c \
 	vic.c \
-	shared.c
+	shared.c\
+	smem.c
 
 LOCAL_C_INCLUDES := $(call include-path-for, bootloader)
 

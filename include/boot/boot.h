@@ -146,6 +146,7 @@ void jtag_cmd_loop(void (*do_cmd)(const char *, unsigned, unsigned, unsigned));
 
 /* smem.c */
 void smem_init(void);
+void * smem_get_entry(unsigned int id, unsigned int *size);
 
 typedef void (*irq_handler)(unsigned n);
 
@@ -162,5 +163,9 @@ int is_signature_okay(void *digest, void *signature, void *pubkey);
 #define boot_init_hook(func) \
 static int (*__boot_init_hook__)(void) __attr_used __attr_init = func
 #endif
+
+extern int display_initialized;
+void display_init(void);
+#define DISPLAY_MSG(fmt, args ...)        ( display_initialized ? cprintf(fmt, ##args):(display_init(),cprintf(fmt, ##args)) )
 
 #endif
