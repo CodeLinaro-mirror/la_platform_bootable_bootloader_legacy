@@ -446,15 +446,15 @@ static void usb_rx_cmd_complete(struct usb_request *req, unsigned actual, int st
             return;
         }
         dprintf("erasing '%s'\n", ptn->name);
-        cprintf("erasing '%s'", ptn->name);
+        DISPLAY_MSG("erasing '%s'", ptn->name);
         if(flash_erase(ptn)) {
             tx_status("FAILfailed to erase partition");
             rx_cmd();
-            cprintf(" - FAIL\n");
+            DISPLAY_MSG(" - FAIL\n");
             return;
         } else {
             dprintf("partition '%s' erased\n", ptn->name);
-            cprintf(" - OKAY\n");
+            DISPLAY_MSG(" - OKAY\n");
         }
         tx_status("OKAY");
         rx_cmd();
@@ -502,15 +502,15 @@ static void usb_rx_cmd_complete(struct usb_request *req, unsigned actual, int st
         }
         dprintf("writing %d bytes to '%s'\n", 
                 kernel_size, ptn->name);
-        cprintf("writing '%s' (%d bytes)", ptn->name, kernel_size);
+        DISPLAY_MSG("writing '%s' (%d bytes)", ptn->name, kernel_size);
         if(flash_write(ptn, extra, (void*) kernel_addr, kernel_size)) {
             tx_status("FAILflash write failure");
             rx_cmd();
-            cprintf(" - FAIL\n");
+            DISPLAY_MSG(" - FAIL\n");
             return;
         } else {
             dprintf("partition '%s' updated\n", ptn->name);
-            cprintf(" - OKAY\n");
+            DISPLAY_MSG(" - OKAY\n");
         }
         tx_status("OKAY");
         rx_cmd();
@@ -523,7 +523,7 @@ static void usb_rx_cmd_complete(struct usb_request *req, unsigned actual, int st
             return;
         }
         dprintf("booting linux...\n");
-        cprintf("\nbooting linux...\n");
+        DISPLAY_MSG("\nbooting linux...\n");
         tx_status("OKAY");
         mdelay(10);
         usb_shutdown();

@@ -46,6 +46,79 @@
 #define ADDR_TAGS    0x10000100
 #endif
 
+void usbloader_init(void);
+void usb_poll(void);
+void uart_putc(unsigned);
+const char *get_fastboot_version(void);
+
+#ifdef SURF8K
+int      is_usb_connect(void);
+void     usb_charger_reset(void);
+unsigned is_usb_charging(void);
+#endif
+
+extern unsigned linux_type;
+extern unsigned linux_tags;
+
+static unsigned revision = 0;
+
+char serialno[32];
+
+void dump_smem_info(void);
+
+#define SMEM_BUILD_ID_LOCATION	137
+#define SMEM_BUILD_ID_LENGTH	32
+
+struct smem_build_id
+{
+    unsigned format;
+    unsigned msm_id;
+    unsigned msm_version;
+    unsigned build_id[SMEM_BUILD_ID_LENGTH];
+};
+
+
+static void print_modem_build_id( void )
+{
+    struct smem_build_id *modem_build_id;
+    unsigned int build_id_struct_len=0;
+    unsigned msm_version_major = 0, msm_version_minor = 0;
+
+    modem_build_id =
+           (struct smem_build_id*)smem_get_entry( SMEM_BUILD_ID_LOCATION,
+                                               &build_id_struct_len );
+
+    if( modem_build_id && build_id_struct_len)
+    {
+        cprintf("MSM Id: %d\n", modem_build_id->msm_id);
+        msm_version_major = (modem_build_id->msm_version >> 16 ) & 0xff;
+        msm_version_minor = modem_build_id->msm_version & 0xff;
+        cprintf("MSM Version: %d.%d\n", msm_version_major, msm_version_minor);
+        cprintf("Modem Build Id: %s\n", modem_build_id->build_id);
+    }
+
+}
+
+int display_initialized = 0;
+
+void display_init( void )
+{
+/* Temporary disabling 7627 FFA console initialization */
+#ifndef FFA7627_BYPASS_CONSOLE_INIT
+    if(!display_initialized)
+    {
+        console_init();
+        display_initialized = 1;
+        cprintf("\n\nUSB FastBoot:  V%s\n", get_fastboot_version());
+        cprintf("Machine ID:    %d v%d\n", linux_type, revision);
+        cprintf("Build Date:    "__DATE__", "__TIME__"\n");
+        print_modem_build_id();
+        cprintf("Serial Number: %s\n\n", serialno[0] ? serialno : "UNKNOWN");
+   }
+#endif
+}
+
+
 static void create_atags(unsigned taddr, const char *cmdline,
                          unsigned raddr, unsigned rsize)
 {
@@ -122,31 +195,31 @@ int boot_linux_from_flash(void)
     const char *cmdline;
 
     if((p = flash_find_ptn("boot")) == 0) {
-        cprintf("NO BOOT PARTITION\n");
+        DISPLAY_MSG("NO BOOT PARTITION\n");
         return -1;
     }
 
     if(flash_read(p, offset, raw_header, FLASH_PAGE_SIZE)) {
-        cprintf("CANNOT READ BOOT IMAGE HEADER\n");
+        DISPLAY_MSG("CANNOT READ BOOT IMAGE HEADER\n");
         return -1;
     }
     offset += FLASH_PAGE_SIZE;
     
     if(memcmp(hdr->magic, BOOT_MAGIC, BOOT_MAGIC_SIZE)) {
-        cprintf("INVALID BOOT IMAGE HEADER\n");
+        DISPLAY_MSG("INVALID BOOT IMAGE HEADER\n");
         return -1;
     }
 
     n = (hdr->kernel_size + (FLASH_PAGE_SIZE - 1)) & (~(FLASH_PAGE_SIZE - 1));
     if(flash_read(p, offset, (void*) hdr->kernel_addr, n)) {
-        cprintf("CANNOT READ KERNEL IMAGE\n");
+        DISPLAY_MSG("CANNOT READ KERNEL IMAGE\n");
         return -1;
     }
     offset += n;
 
     n = (hdr->ramdisk_size + (FLASH_PAGE_SIZE - 1)) & (~(FLASH_PAGE_SIZE - 1));
     if(flash_read(p, offset, (void*) hdr->ramdisk_addr, n)) {
-        cprintf("CANNOT READ RAMDISK IMAGE\n");
+        DISPLAY_MSG("CANNOT READ RAMDISK IMAGE\n");
         return -1;
     }
     offset += n;
@@ -162,9 +235,9 @@ int boot_linux_from_flash(void)
             cmdline = "mem=50M console=null";
         }
     }
-    cprintf("cmdline = '%s'\n", cmdline);
+    //DISPLAY_MSG("cmdline = '%s'\n", cmdline);
     
-    cprintf("\nBooting Linux\n");
+    //DISPLAY_MSG("\nBooting Linux\n");
 
     create_atags(ADDR_TAGS, cmdline,
                  hdr->ramdisk_addr, hdr->ramdisk_size);
@@ -173,25 +246,6 @@ int boot_linux_from_flash(void)
     return 0;
 }
 
-void usbloader_init(void);
-void usb_poll(void);
-void uart_putc(unsigned);
-const char *get_fastboot_version(void);
-
-#ifdef SURF8K
-int      is_usb_connect(void);
-void     usb_charger_reset(void);
-unsigned is_usb_charging(void);
-#endif
-
-extern unsigned linux_type;
-extern unsigned linux_tags;
-
-static unsigned revision = 0;
-
-char serialno[32];
-
-void dump_smem_info(void);
 
 static void tag_dump(unsigned tag, void *data, unsigned sz, void *cookie)
 {
@@ -296,10 +350,6 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     board_init();
     keypad_init();
 
-#ifndef FFA7627_BYPASS_CONSOLE_INIT
-    /* Temporary disabling of 7627 FFA console initialization */
-    console_init();
-#endif
 #ifdef BOOT_DEBUG
     dprintf_set_putc(uart_putc);
 #endif
@@ -324,12 +374,6 @@ int _main(unsigned zero, unsigned type, unsigned tags)
         }
     }
 
-    cprintf("\n\nUSB FastBoot:  V%s\n", get_fastboot_version());
-    cprintf("Machine ID:    %d v%d\n", linux_type, revision);
-    cprintf("Build Date:    "__DATE__", "__TIME__"\n\n");
-
-    cprintf("Serial Number: %s\n\n", serialno[0] ? serialno : "UNKNOWN");
-
     flash_dump_ptn();
 
     flash_init();
@@ -345,7 +389,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 
     if(is_usb_connect() && !boot_from_flash) {
         /* scan the keyboard and detect charger and start charging */
-        cprintf("Charging...\n");
+        DISPLAY_MSG("Charging...\n");
         for(;;) {
             if(is_usb_charging()) {
                 /* if USB charging is in progress, pull both USB and keypad */
@@ -358,7 +402,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
             }
 
             if(stop_charging == 1) {
-                cprintf("STOP Charging...\n");
+                DISPLAY_MSG("STOP Charging...\n");
                 break;
             }
         }
@@ -368,8 +412,14 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 #endif /* SURF8K */
 
     if (boot_from_flash) {
-        cprintf("\n ** BOOTING LINUX FROM FLASH **\n");
+        //DISPLAY_MSG("\n ** BOOTING LINUX FROM FLASH **\n");
         boot_linux_from_flash();
+    }
+
+
+    /* initalize display */
+    if (!display_initialized) {
+        display_init();
     }
 
     if (!usb_initialized) {
