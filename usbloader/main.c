@@ -84,18 +84,22 @@ static void print_modem_build_id( void )
     unsigned int build_id_struct_len=0;
     unsigned msm_version_major = 0, msm_version_minor = 0;
 
+#ifdef USE_SMEM
+    smem_init();
+
     modem_build_id =
            (struct smem_build_id*)smem_get_entry( SMEM_BUILD_ID_LOCATION,
                                                &build_id_struct_len );
 
     if( modem_build_id && build_id_struct_len)
     {
-        cprintf("MSM Id: %d\n", modem_build_id->msm_id);
+        cprintf("\nMSM Id: %d\n", modem_build_id->msm_id);
         msm_version_major = (modem_build_id->msm_version >> 16 ) & 0xff;
         msm_version_minor = modem_build_id->msm_version & 0xff;
         cprintf("MSM Version: %d.%d\n", msm_version_major, msm_version_minor);
         cprintf("Modem Build Id: %s\n", modem_build_id->build_id);
     }
+#endif
 
 }
 
@@ -315,10 +319,6 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     int n;
     int usb_initialized = 0;
     
-#ifdef USE_SMEM 
-    smem_init();
-#endif
-
     arm11_clock_init();
 
         /* must do this before board_init() so that we
@@ -350,9 +350,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     board_init();
     keypad_init();
 
-#ifdef BOOT_DEBUG
     dprintf_set_putc(uart_putc);
-#endif
 
     if(linux_tags == 0) {
             /* generate atags containing partitions 
@@ -384,12 +382,14 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     }
 
 #ifdef SURF8K
-    usbloader_init();
-    usb_initialized = 1;
+    if(!boot_from_flash) {
 
-    if(is_usb_connect() && !boot_from_flash) {
+        DISPLAY_MSG("Switched to fastboot mode...\n");
+
+        usbloader_init();
+        usb_initialized = 1;
+
         /* scan the keyboard and detect charger and start charging */
-        DISPLAY_MSG("Charging...\n");
         for(;;) {
             if(is_usb_charging()) {
                 /* if USB charging is in progress, pull both USB and keypad */
@@ -402,13 +402,13 @@ int _main(unsigned zero, unsigned type, unsigned tags)
             }
 
             if(stop_charging == 1) {
-                DISPLAY_MSG("STOP Charging...\n");
+                DISPLAY_MSG("Continue boot...\n");
                 break;
             }
         }
         boot_from_flash = 1;
+        usb_charger_reset();
     }
-    usb_charger_reset();
 #endif /* SURF8K */
 
     if (boot_from_flash) {

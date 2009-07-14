@@ -47,6 +47,7 @@ void dprintf_set_flush(void (*func)(void))
     dflush = func;
 }
 
+#ifdef BOOT_DEBUG
 void dprintf(const char *fmt, ...)
 {
     va_list ap;
@@ -54,3 +55,8 @@ void dprintf(const char *fmt, ...)
     __xprintf(fmt, ap, (void*) dputc, 0);
     va_end(ap);
 }
+#else
+void dprintf(const char *fmt, ...)
+{
+}
+#endif /* BOOT_DEBUG */
