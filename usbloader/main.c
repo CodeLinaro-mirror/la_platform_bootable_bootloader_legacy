@@ -40,6 +40,12 @@
 
 #ifdef SURF8K
 #define ADDR_TAGS    0x24000100
+#define EBI1_SIZE1   0x0A000000 //160MB for 256/512/1024MB RAM
+#define EBI1_ADR1    0x24000000
+#define EBI1_ADR2    0x30000000
+#define EBI1_SIZE2_512M   0x10000000 //256MB for 512MB RAM
+#define EBI1_SIZE2_1G     0x30000000 //768MB for 1GB RAM
+#undef ENABLE_512M_RAM
 #elif defined(SURF7X2X)
 #define ADDR_TAGS    0x00200100
 #else
@@ -122,6 +128,21 @@ void display_init( void )
 #endif
 }
 
+int check_for_1gb(void)
+{
+    unsigned volatile *adr1 = 0x57000000;
+    unsigned volatile *adr2 = 0x5F000000;
+    unsigned value1 = 0x55555555;
+    unsigned value2 = 0xAAAAAAAA;
+
+    *adr1 = value1;
+    *adr2 = value2;
+
+    if((value1 == *adr1) && (value2 == *adr2))
+      return 1;
+    else
+      return 0;
+}
 
 static void create_atags(unsigned taddr, const char *cmdline,
                          unsigned raddr, unsigned rsize)
@@ -129,10 +150,35 @@ static void create_atags(unsigned taddr, const char *cmdline,
     unsigned n = 0;
     unsigned pcount;
     unsigned *tags = (unsigned *) taddr;
+    unsigned ebi1_size2;
 
         // ATAG_CORE 
     tags[n++] = 2;
     tags[n++] = 0x54410001;
+
+#ifdef SURF8K
+    // ATAG_MEM
+    tags[n++] = 4;
+    tags[n++] = 0x54410002;
+    tags[n++] = EBI1_SIZE1;
+    tags[n++] = EBI1_ADR1;
+
+#ifdef ENABLE_512M_RAM
+    ebi1_size2 = EBI1_SIZE2_512M;
+#else
+    ebi1_size2 = 0x00000000;
+#endif
+    if(check_for_1gb())
+        ebi1_size2 = EBI1_SIZE2_1G;
+
+    if (ebi1_size2 > 0) {
+        // ATAG_MEM
+        tags[n++] = 4;
+        tags[n++] = 0x54410002;
+        tags[n++] = ebi1_size2;
+        tags[n++] = EBI1_ADR2;
+    }
+#endif
 
     if(rsize) {
         // ATAG_INITRD2
