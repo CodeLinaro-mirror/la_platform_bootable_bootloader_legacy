@@ -572,7 +572,7 @@ void usbloader_init(void)
 void usb_charger_reset(void)
 {
     usb_stop_charging(TRUE);
-    usb_charger_reset_8k();
+    charger_usb_disconnected();
 }
 
 int is_usb_connect(void)
