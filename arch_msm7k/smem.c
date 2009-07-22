@@ -60,34 +60,25 @@ struct smem_shared
         struct smem_heap_entry heap_toc[128];
 };
 
-struct smsm_shared
+typedef struct smsm_shared
 {
         unsigned host;
         unsigned state;
-};
+} smsm_shared_t;
 
-#define SZ_DIAG_ERR_MSG 0xC8
-#define ID_DIAG_ERR_MSG 6
-#define ID_HEAP_INFO    3
-#define ID_SMD_CHANNELS 13
-#define ID_SHARED_STATE 82
+#define SZ_DIAG_ERR_MSG      0xC8
+#define ID_DIAG_ERR_MSG      6
+#define ID_HEAP_INFO         3
+#define ID_SMD_CHANNELS      13
+#define ID_SHARED_STATE      82
+#define ID_SMSM_SHARED_STATE 85
 
-struct smem_shared *shared;
-void smem_init(void)
-{
 #ifdef SURF7X2X
-    shared = (void*) 0x00100000;
+struct smem_shared *shared = (void*) 0x00100000;
 #else
-    shared = (void*) 0x01f00000;
+struct smem_shared *shared = (void*) 0x01f00000;
 #endif
 
-    dprintf("--- smem info ---\n");
-    dprintf("heap: init=%x free=%x remain=%x\n",
-            shared->heap_info.initialized,
-            shared->heap_info.free_offset,
-            shared->heap_info.heap_remaining);
-    
-}
 
 void * smem_get_entry(unsigned int id, unsigned int *size)
 {
@@ -104,10 +95,25 @@ void * smem_get_entry(unsigned int id, unsigned int *size)
     return ((void *) shared) + he->offset;
 }
 
+int is_in_download_mode(void)
+{
+    unsigned int sz = sizeof(smsm_shared_t);
+    smsm_shared_t *smsm_state = (smsm_shared_t *)smem_get_entry(ID_SMSM_SHARED_STATE, &sz);
+
+    /* SMSM_SHARED_STATE exists in download mode */
+    return (smsm_state ? 1 : 0);
+}
+
 void dump_smem_info(void)
 {
     unsigned n;
     struct smem_heap_entry *he;
+
+    dprintf("--- smem info ---\n");
+    dprintf("heap: init=%x free=%x remain=%x\n",
+            shared->heap_info.initialized,
+            shared->heap_info.free_offset,
+            shared->heap_info.heap_remaining);
 
     he = &(shared->heap_toc[0]);
     for(n = 0; n < 128; n++) {

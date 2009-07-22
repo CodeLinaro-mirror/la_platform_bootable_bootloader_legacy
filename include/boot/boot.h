@@ -145,7 +145,8 @@ void jtag_dputc(unsigned ch);
 void jtag_cmd_loop(void (*do_cmd)(const char *, unsigned, unsigned, unsigned));
 
 /* smem.c */
-void smem_init(void);
+void * smem_get_entry(unsigned int id, unsigned int *size);
+int  is_in_download_mode(void);
 
 typedef void (*irq_handler)(unsigned n);
 
