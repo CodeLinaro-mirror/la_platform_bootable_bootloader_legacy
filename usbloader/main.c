@@ -245,10 +245,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 {    
     const char *cmdline = 0;
     int n;
-    
-#ifdef USE_SMEM 
-    smem_init();
-#endif
+    int usb_initialized = 0;
 
     arm11_clock_init();
 
@@ -309,8 +306,6 @@ int _main(unsigned zero, unsigned type, unsigned tags)
         }
     }
 
-    usbloader_init();
-
     flash_dump_ptn();
     flash_init();
 
@@ -322,6 +317,9 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 
 #ifdef BOOTLOADER_CHARGING
 #ifdef SURF8K
+    usbloader_init();
+    usb_initialized = 1;
+
     if(is_usb_connect())
     {
        /* scan the keyboard and detect charger and start charging */
@@ -344,6 +342,10 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     if (boot_from_flash) {
         cprintf("\n ** BOOTING LINUX FROM FLASH **\n");
         boot_linux_from_flash();
+    }
+
+    if (!usb_initialized) {
+        usbloader_init();
     }
 
     for(;;) {
