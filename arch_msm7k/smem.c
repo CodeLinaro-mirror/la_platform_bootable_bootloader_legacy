@@ -52,34 +52,61 @@ struct smem_proc_comm
 
 struct smem_shared
 {
-	struct smem_proc_comm proc_comm[4];
-	unsigned version[32];
-	struct smem_heap_info heap_info;
-	struct smem_heap_entry heap_toc[128];
-};	
-	
-struct smsm_shared
-{
-	unsigned host;
-	unsigned state;
+        struct smem_proc_comm proc_comm[4];
+        unsigned version[32];
+        struct smem_heap_info heap_info;
+        struct smem_heap_entry heap_toc[128];
 };
 
-#define SZ_DIAG_ERR_MSG 0xC8
-#define ID_DIAG_ERR_MSG 6
-#define ID_HEAP_INFO    3
-#define ID_SMD_CHANNELS 13
-#define ID_SHARED_STATE 82
-
-
-void dump_smem_info(void)
+typedef struct smsm_shared
 {
-    unsigned n;
-    struct smem_heap_entry *he;
+        unsigned host;
+        unsigned state;
+} smsm_shared_t;
+
+#define SZ_DIAG_ERR_MSG      0xC8
+#define ID_DIAG_ERR_MSG      6
+#define ID_HEAP_INFO         3
+#define ID_SMD_CHANNELS      13
+#define ID_SHARED_STATE      82
+#define ID_SMSM_SHARED_STATE 85
+
 #ifdef SURF7X2X
     struct smem_shared *shared = (void*) 0x00100000;
 #else
     struct smem_shared *shared = (void*) 0x01f00000;
 #endif
+
+
+void * smem_get_entry(unsigned int id, unsigned int *size)
+{
+    struct smem_heap_entry *he;
+    if (!shared->heap_info.initialized)
+            return 0;
+
+    he = &(shared->heap_toc[id]);
+    if(!he->allocated || he->size == 0)
+            return 0;
+
+    if (size)
+            *size = he->size;
+    return ((void *) shared) + he->offset;
+}
+
+int is_in_download_mode(void)
+{
+    unsigned int sz = sizeof(smsm_shared_t);
+    smsm_shared_t *smsm_state = (smsm_shared_t *)smem_get_entry(ID_SMSM_SHARED_STATE, &sz);
+
+    /* SMSM_SHARED_STATE exists in download mode */
+    return (smsm_state ? 1 : 0);
+}
+
+void dump_smem_info(void)
+{
+    unsigned n;
+    struct smem_heap_entry *he;
+
     dprintf("--- smem info ---\n");
     
     dprintf("heap: init=%x free=%x remain=%x\n",
@@ -88,6 +115,7 @@ void dump_smem_info(void)
             shared->heap_info.heap_remaining);
     
     he = shared->heap_toc;
+
     for(n = 0; n < 128; n++) {
         if(he->allocated) {
             dprintf("%x: alloc=%x offset=%x size=%x\n",

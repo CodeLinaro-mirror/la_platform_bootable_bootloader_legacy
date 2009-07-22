@@ -330,6 +330,12 @@ void arm11_clock_init(void)
         *ptr = val;
         udelay(50);
     }
-}
 
+#ifdef SURF7201A
+    /* For MSM7201A, ensure PLL0 is on if in download mode */
+    if (is_in_download_mode()) {
+        clock_enable_pll(0);
+    }
+#endif
+}
 
