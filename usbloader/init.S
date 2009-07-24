@@ -57,9 +57,8 @@ v_fiq:
 start:
 #ifdef QCOM_SCORPION
 	/* Initialize Scorpion */
-	SYSINI
-
 	bl SET_SA
+	SYSINI
 
 	/* MMU init */
 	ldr r0, =0x00C54078
