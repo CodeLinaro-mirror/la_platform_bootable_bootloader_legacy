@@ -36,7 +36,7 @@
 #include <boot/tags.h>
 
 #include <boot/gpio.h>
-
+#include <boot/boardconfig.h>
 #define VERSION "0.5"
 
 #define REQUIRE_SIGNATURE 0
@@ -76,32 +76,14 @@ const char *get_fastboot_version(void)
 unsigned linux_type = 0;
 unsigned linux_tags = 0;
 
-#ifdef SURF8K
-unsigned ramdisk_addr = 0x28000000;
+unsigned ramdisk_addr = RAMDISK_ADDR;
 unsigned ramdisk_size = 0;
-unsigned kernel_addr = 0x24008000;
+unsigned kernel_addr = KERNEL_ADDR;
 unsigned kernel_size = 0;
-#elif defined(SURF7X2X)
-unsigned ramdisk_addr = 0x01200000;
-unsigned ramdisk_size = 0;
-unsigned kernel_addr = 0x00208000;
-unsigned kernel_size = 0;
-#else
-unsigned ramdisk_addr = 0x10400000;
-unsigned ramdisk_size = 0;
-unsigned kernel_addr = 0x10008000;
-unsigned kernel_size = 0;
-#endif
 
 static void fixup_tags(unsigned *tags, unsigned *out, const char *cmdline)
 {
-#ifdef SURF8K
-    unsigned *newtags = (unsigned *) 0x24004000;
-#elif defined(SURF7X2X)
-    unsigned *newtags = (unsigned *) 0x00204000;
-#else
-    unsigned *newtags = (unsigned *) 0x10004000;
-#endif
+    unsigned *newtags = (unsigned *) NEWTAGS_ADDR;
     unsigned *np = newtags;
     unsigned n;
     char *oldcmdline = "";
@@ -187,13 +169,7 @@ static char cmdline[BOOT_ARGS_SIZE];
 
 static void boot_linux(void)
 {
-#ifdef SURF8K
-    unsigned *tags = (unsigned*) 0x24000100;
-#elif defined(SURF7X2X)
-    unsigned *tags = (unsigned*) 0x00200100;
-#else
-    unsigned *tags = (unsigned*) 0x10000100;
-#endif
+    unsigned *tags = (unsigned*) TAGS_ADDR;
     void (*entry)(unsigned,unsigned,unsigned) = (void*) kernel_addr;
 
     if(linux_type == 0) {

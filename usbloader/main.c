@@ -34,22 +34,19 @@
 #include <boot/board.h>
 
 #include <bootimg.h>
+#include <boot/boardconfig.h>
 
 #define FLASH_PAGE_SIZE 4096
 #define FLASH_PAGE_BITS 11
+#define ADDR_TAGS    TAGS_ADDR
 
 #ifdef SURF8K
-#define ADDR_TAGS    0x24000100
-#define EBI1_SIZE1   0x0A000000 //160MB for 256/512/1024MB RAM
-#define EBI1_ADR1    0x24000000
+#define EBI1_SIZE1   0x0E000000 //224MB for 256/512/1024MB RAM
+#define EBI1_ADR1    PHYSICAL_DRAM_BASE
 #define EBI1_ADR2    0x30000000
 #define EBI1_SIZE2_512M   0x10000000 //256MB for 512MB RAM
 #define EBI1_SIZE2_1G     0x30000000 //768MB for 1GB RAM
 #undef ENABLE_512M_RAM
-#elif defined(SURF7X2X)
-#define ADDR_TAGS    0x00200100
-#else
-#define ADDR_TAGS    0x10000100
 #endif
 
 void usbloader_init(void);

@@ -13,6 +13,7 @@ LOCAL_CFLAGS += -DPRODUCTNAME='"$(strip $(TARGET_BOOTLOADER_BOARD_NAME))"'
 
 ifeq ($(BOARD_USES_QCOM_HARDWARE),true)
   LOCAL_CFLAGS += -DUSE_SMEM
+  LOCAL_C_INCLUDES += vendor/qcom/$(TARGET_PRODUCT)
 ifneq (, $(filter qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
   LOCAL_C_INCLUDES += vendor/qcom-proprietary/hardware/scorpion
   LOCAL_CFLAGS += -DQCOM_SCORPION -DSURF8K

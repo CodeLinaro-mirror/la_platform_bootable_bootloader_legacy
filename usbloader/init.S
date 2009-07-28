@@ -31,6 +31,7 @@
 .global irq_vector_table
 
 #include <boot/arm.h>
+#include <boot/boardconfig.h>
 
 #ifdef QCOM_SCORPION
 #include <scorpion_sysini_gas.h>
@@ -71,7 +72,7 @@ start:
 	bne cold_boot
 
 	/* Jump to warm boot code */ 
-	mov r0, #0x24000000
+	mov r0, #PHYSICAL_DRAM_BASE
 	mov pc, r0	
 	
 cold_boot:
