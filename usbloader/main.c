@@ -232,6 +232,7 @@ static void boot_linux(unsigned kaddr)
 }
 
 unsigned char raw_header[4096];
+static int boot_into_recovery = 0;
 
 int boot_linux_from_flash(void)
 {
@@ -241,9 +242,19 @@ int boot_linux_from_flash(void)
     unsigned offset = 0;
     const char *cmdline;
 
-    if((p = flash_find_ptn("boot")) == 0) {
-        DISPLAY_MSG("NO BOOT PARTITION\n");
-        return -1;
+    if (!boot_into_recovery)
+    {
+        if((p = flash_find_ptn("boot")) == 0) {
+            DISPLAY_MSG("NO BOOT PARTITION\n");
+            return -1;
+        }
+    }
+    else
+    {
+        if((p = flash_find_ptn("recovery")) == 0) {
+            DISPLAY_MSG("NO RECOVERY PARTITION\n");
+            return -1;
+        }
     }
 
     if(flash_read(p, offset, raw_header, FLASH_PAGE_SIZE)) {
@@ -342,6 +353,10 @@ void key_changed(unsigned int key, unsigned int down)
             boot_from_flash = 0;
             stop_charging   = -1;
         }
+    }
+    else if (key == BOOT_KEY_CONTINUE_BOOT){
+        boot_into_recovery = 1;
+        stop_charging   = 1;
     }
 }
 
