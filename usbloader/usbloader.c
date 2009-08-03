@@ -419,7 +419,7 @@ static void usb_rx_cmd_complete(struct usb_request *req, unsigned actual, int st
         char status[16];
         rx_addr = kernel_addr;
         rx_length = hex2unsigned(cmdbuf + 9);
-        if (rx_length > (64*1024*1024)) {
+        if (rx_length > (80*1024*1024)) {
             tx_status("FAILdata too large");
             rx_cmd();
             return;
