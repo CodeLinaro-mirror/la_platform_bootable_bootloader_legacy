@@ -184,13 +184,17 @@ void handle_command(const char *cmd, unsigned a0, unsigned a1, unsigned a2)
 
 int _main(void)
 {
-#ifndef SURF8K
+#ifndef SURF7X30
+#ifndef QCOM_SCORPION
     arm11_clock_init();
 #else
     arm11_clock_init_nw();
 #endif
+#endif /* !SURF7x30 */
 
+#ifndef SURF7X30
     dprintf_set_putc(jtag_dputc);
+#endif
 
     board_init();
     

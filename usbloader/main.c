@@ -127,8 +127,8 @@ void display_init( void )
 
 int check_for_1gb(void)
 {
-    unsigned volatile *adr1 = 0x57000000;
-    unsigned volatile *adr2 = 0x5F000000;
+    unsigned volatile *adr1 = (unsigned *) 0x57000000;
+    unsigned volatile *adr2 = (unsigned *) 0x5F000000;
     unsigned value1 = 0x55555555;
     unsigned value2 = 0xAAAAAAAA;
 
@@ -149,7 +149,7 @@ static void create_atags(unsigned taddr, const char *cmdline,
     unsigned *tags = (unsigned *) taddr;
     unsigned ebi1_size2;
 
-        // ATAG_CORE 
+    // ATAG_CORE
     tags[n++] = 2;
     tags[n++] = 0x54410001;
 
@@ -362,7 +362,9 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     int n;
     int usb_initialized = 0;
     
+#ifndef SURF7X30
     arm11_clock_init();
+#endif
 
         /* must do this before board_init() so that we
         ** use the partition table in the tags if it 
@@ -419,10 +421,12 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 
     flash_init();
 
+#ifndef SURF7X30
     /* keypad is scanned for any key pressed */
     for(n = 0; n < KEYPAD_DELAY; n++) {
         boot_poll();
     }
+#endif
 
 #ifdef SURF8K
     if(!boot_from_flash) {

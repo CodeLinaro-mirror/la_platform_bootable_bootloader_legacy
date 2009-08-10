@@ -30,7 +30,11 @@
 #ifndef __ASM_ARCH_MSM7200_NAND_H
 #define __ASM_ARCH_MSM7200_NAND_H
 
+#ifdef SURF7X30
+#define MSM_NAND_BASE 0xA0200000
+#else
 #define MSM_NAND_BASE 0xA0A00000
+#endif
 
 /* see 80-VA736-2 C pp 354-414 */
 

@@ -20,7 +20,7 @@ LOCAL_C_INCLUDES := $(call include-path-for, bootloader)
 LOCAL_CFLAGS := -O2 -g -W -Wall
 LOCAL_CFLAGS += -march=armv6
 
-ifneq (, $(filter qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
+ifneq (, $(filter msm7630_surf msm7630_ffa qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
   LOCAL_CFLAGS += -DQCOM_SCORPION
 endif
 ifneq (, $(filter msm7627_surf msm7627_ffa, $(TARGET_PRODUCT)))

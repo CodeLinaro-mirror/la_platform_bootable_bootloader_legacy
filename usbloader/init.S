@@ -61,13 +61,15 @@ start:
 	bl SET_SA
 	SYSINI
 
+#ifndef SURF7X30
 	/* MMU init */
 	ldr r0, =0x00C54078
 	mcr p15, 0, r0, c1, c0, 0
 	misb
+#endif
 
 	/* Check warm boot tag */
-        ldr r0, apps_boot_tag
+	ldr r0, apps_boot_tag
 	cmp r0, #1 
 	bne cold_boot
 
@@ -126,7 +128,7 @@ already_at_zero:
 	blx r4
 	b .
 
-#ifdef SURF8K
+#ifdef QCOM_SCORPION
 	/* tag for scorpion boot*/
 apps_boot_tag: 
 	.word 0

@@ -30,7 +30,7 @@
 .global periph_2gb_close
 
 periph_2gb_open:
-#ifndef SURF8K
+#ifndef QCOM_SCORPION
 	/* open the peripheral port 2gb */
 	/* see 1136trm 3-164 */
 	ldr r0, =0x80000016
@@ -39,7 +39,7 @@ periph_2gb_open:
 	bx lr
 
 periph_2gb_close:
-#ifndef SURF8K
+#ifndef QCOM_SCORPION
 	mov r0, #0
 	mcr p15, 0, r0, c15, c2, 4
 #endif
