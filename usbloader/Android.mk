@@ -10,10 +10,10 @@ LOCAL_SRC_FILES := init.S main.c usbloader.c
 LOCAL_CFLAGS := -O2 -g -W -Wall
 LOCAL_CFLAGS += -march=armv6
 LOCAL_CFLAGS += -DPRODUCTNAME='"$(strip $(TARGET_BOOTLOADER_BOARD_NAME))"'
+LOCAL_C_INCLUDES += vendor/qcom/$(TARGET_PRODUCT)
 
 ifeq ($(BOARD_USES_QCOM_HARDWARE),true)
   LOCAL_CFLAGS += -DUSE_SMEM
-  LOCAL_C_INCLUDES += vendor/qcom/$(TARGET_PRODUCT)
 
 ifneq (, $(filter qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
   LOCAL_C_INCLUDES += vendor/qcom-proprietary/hardware/scorpion
