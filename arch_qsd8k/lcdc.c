@@ -64,7 +64,7 @@ static int mdp_drv_init(void)
 }
 
 #define LCDC_PIXCLK_IN_PS 26
-#define LCDC_FB_PHYS      0x1C600000
+#define LCDC_FB_PHYS      0x2b00000
 #define LCDC_FB_BPP       16
 
 #if 1
