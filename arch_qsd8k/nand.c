@@ -2252,6 +2252,11 @@ int flash_read_ext(ptentry *ptn, unsigned extra_per_page, unsigned offset, void 
     return 0xffffffff;
 }
 
+unsigned flash_page_size ()
+{
+    return flash_pagesize;
+}
+
 int flash_write(ptentry *ptn, unsigned extra_per_page, const void *data, unsigned bytes)
 {
     unsigned page = ptn->start * 64;

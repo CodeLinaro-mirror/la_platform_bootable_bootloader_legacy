@@ -57,4 +57,5 @@ int flash_read_ext(ptentry *ptn, unsigned extra_per_page, unsigned offset,
 #define flash_read(ptn, offset, data, bytes) flash_read_ext(ptn, 0, offset, data, bytes)
 int flash_write(ptentry *ptn, unsigned extra_per_page,
                 const void *data, unsigned bytes);
+unsigned flash_page_size();
 #endif

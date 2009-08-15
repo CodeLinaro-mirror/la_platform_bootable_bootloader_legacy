@@ -94,7 +94,8 @@ void handle_flash(const char *name, unsigned addr, unsigned len)
             dprintf("writing flash at @ %d\n", p->start);
 
             if(!strcmp(name, "system") || !strcmp(name, "userdata")) {
-                r = flash_write(p, 64, (void*) addr, len);
+                unsigned pagesize = flash_page_size();
+                r = flash_write(p, ((pagesize >> 9) * 16), (void*) addr, len);
             } else {
                 len = (len + FLASH_PAGE_SIZE - 1) & (~(FLASH_PAGE_SIZE-1));
                 r = flash_write(p, 0, (void*) addr, len);

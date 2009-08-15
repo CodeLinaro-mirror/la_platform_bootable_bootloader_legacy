@@ -472,7 +472,9 @@ static void usb_rx_cmd_complete(struct usb_request *req, unsigned actual, int st
         }
 #endif
         if(!strcmp(ptn->name,"system") || !strcmp(ptn->name,"userdata")) {
-            extra = 64;
+            unsigned pagesize;
+            pagesize = flash_page_size();
+            extra = ((pagesize >> 9) * 16);
         } else {
             kernel_size = (kernel_size + 4095) & (~4095);
         }
