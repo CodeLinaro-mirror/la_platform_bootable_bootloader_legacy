@@ -143,6 +143,10 @@ void print_cpu_speed(void)
 #define SCPLL_CTLE 0xA8800010
 #define SCPLL_STAT 0xA8800018
 
+/* 7x30 clock control and source registers */
+#define SCSS_CLK_CTL 0xC0101004
+#define SCSS_CLK_SEL 0xC0101008
+
 
 #if TESTCASE
 #if FROM_APPSBOOT_MBN
@@ -284,6 +288,7 @@ void arm11_clock_init(void)
 {
     unsigned val;
 
+#ifndef SURF7X30
     /* Init Scorpion PLL */
     writel(0x0, SCPLL_CTL);
     writel(0x00400002, SCPLL_CTL);
@@ -332,6 +337,12 @@ void arm11_clock_init(void)
     val &= ~(0x3 << 1);
     val |= (1 << 1);
     writel(val, A11S_CLK_SEL);
+#else
+    /* Bump clock speed to 768 MHz */
+    writel(0x0, SCSS_CLK_SEL);
+    writel(0x1020, SCSS_CLK_CTL);
+    writel(0x1, SCSS_CLK_SEL);
+#endif  /* !SURF7X30 */
 }
 
 void arm11_clock_init_nw(void)

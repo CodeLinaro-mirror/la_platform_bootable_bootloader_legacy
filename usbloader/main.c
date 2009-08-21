@@ -377,9 +377,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     int n;
     int usb_initialized = 0;
     
-#ifndef SURF7X30
     arm11_clock_init();
-#endif
 
         /* must do this before board_init() so that we
         ** use the partition table in the tags if it 
