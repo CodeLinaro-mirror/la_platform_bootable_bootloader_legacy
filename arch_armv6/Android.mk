@@ -14,8 +14,6 @@ LOCAL_CFLAGS += -march=armv6
 ifeq ($(BOARD_USES_QCOM_HARDWARE),true)
 ifneq (, $(filter msm7630_surf msm7630_ffa qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
   LOCAL_CFLAGS += -DQCOM_SCORPION
-  LOCAL_C_INCLUDES += vendor/qcom-proprietary/hardware
-  LOCAL_SRC_FILES += ../../../../vendor/qcom-proprietary/hardware/scorpion/sc_sa_fuse_ro.S
 endif
 ifneq (, $(filter qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
   LOCAL_CFLAGS += -DSURF8K

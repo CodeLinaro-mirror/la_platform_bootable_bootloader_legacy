@@ -34,8 +34,8 @@
 #include <boot/boardconfig.h>
 
 #ifdef QCOM_SCORPION
-#include <scorpion_sysini_gas.h>
-#include <scorpion_armv7_macros_gas.h>
+#include <qsd8k/scorpion_armv7_macros_gas.h>
+#include <qsd8k/scorpion_sysini_gas.h>
 #endif
 
 v_reset:
@@ -48,11 +48,11 @@ v_prefetch_abt:
 	b .
 v_data_abt:
 	b .
-v_reserved:		
+v_reserved:
 	b .
 v_irq:
 	b .
-v_fiq:	
+v_fiq:
 	b .
 
 start:
@@ -70,16 +70,16 @@ start:
 
 	/* Check warm boot tag */
 	ldr r0, apps_boot_tag
-	cmp r0, #1 
+	cmp r0, #1
 	bne cold_boot
 
-	/* Jump to warm boot code */ 
+	/* Jump to warm boot code */
 	mov r0, #PHYSICAL_DRAM_BASE
-	mov pc, r0	
-	
+	mov pc, r0
+
 cold_boot:
 	mov r0, #1
-	str r0, apps_boot_tag			
+	str r0, apps_boot_tag
 #endif
 
 	ldr r5, =0xfffff000
