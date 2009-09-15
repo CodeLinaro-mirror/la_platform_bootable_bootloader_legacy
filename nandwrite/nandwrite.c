@@ -195,8 +195,16 @@ int _main(void)
     dprintf_set_putc(jtag_dputc);
 #endif
 
+#ifdef USE_SMEM
+#ifndef SURF7X30
+    smem_init();
+    smem_ptable_init();
+#endif
+#endif
+
     board_init();
     
+
     jtag_cmd_loop(handle_command);
 
     return 0;

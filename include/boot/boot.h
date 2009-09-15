@@ -41,6 +41,8 @@
 #define KEYPAD_DELAY 50
 #endif
 
+#include <boot/flash.h>
+
 static inline void DWB(void) /* drain write buffer */
 {
     asm volatile (
@@ -150,6 +152,12 @@ void jtag_cmd_loop(void (*do_cmd)(const char *, unsigned, unsigned, unsigned));
 /* smem.c */
 void smem_init(void);
 void * smem_get_entry(unsigned int id, unsigned int *size);
+
+/* smem_ptable.c */
+void smem_ptable_init(void);
+void dump_smem_ptable(void);
+unsigned smem_ptable_get_apps_flash_start(void);
+ptentry* smem_ptable_get_modem_ptentry(void);
 
 typedef void (*irq_handler)(unsigned n);
 

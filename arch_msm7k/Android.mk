@@ -14,7 +14,8 @@ LOCAL_SRC_FILES := \
 	mddi.c \
 	vic.c \
 	shared.c \
-	smem.c
+	smem.c \
+	smem_ptable.c
 
 LOCAL_C_INCLUDES := $(call include-path-for, bootloader)
 

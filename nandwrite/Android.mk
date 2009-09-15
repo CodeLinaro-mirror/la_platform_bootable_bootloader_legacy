@@ -11,10 +11,10 @@ LOCAL_CFLAGS := -O2 -g -W -Wall
 LOCAL_CFLAGS += -march=armv6
 
 ifneq (, $(filter qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
-  LOCAL_CFLAGS += -DQCOM_SCORPION -DSURF8K
+  LOCAL_CFLAGS += -DQCOM_SCORPION -DSURF8K -DUSE_SMEM
 endif
 ifneq (, $(filter msm7630_surf msm7630_ffa, $(TARGET_PRODUCT)))
-  LOCAL_CFLAGS += -DQCOM_SCORPION -DSURF7X30
+  LOCAL_CFLAGS += -DQCOM_SCORPION -DSURF7X30 -DUSE_SMEM
 endif
 ifneq (, $(filter msm7627_surf msm7627_ffa, $(TARGET_PRODUCT)))
   LOCAL_CFLAGS += -DSURF7X2X

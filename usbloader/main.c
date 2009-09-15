@@ -102,11 +102,11 @@ static void print_modem_build_id( void )
 
     if( modem_build_id && build_id_struct_len)
     {
-        cprintf("\nMSM Id: %d\n", modem_build_id->msm_id);
+        DISPLAY_MSG("\nMSM Id: %d\n", modem_build_id->msm_id);
         msm_version_major = (modem_build_id->msm_version >> 16 ) & 0xff;
         msm_version_minor = modem_build_id->msm_version & 0xff;
-        cprintf("MSM Version: %d.%d\n", msm_version_major, msm_version_minor);
-        cprintf("Modem Build Id: %s\n", modem_build_id->build_id);
+        DISPLAY_MSG("MSM Version: %d.%d\n", msm_version_major, msm_version_minor);
+        DISPLAY_MSG("Modem Build Id: %s\n", modem_build_id->build_id);
     }
 #endif
 
@@ -127,6 +127,8 @@ void display_init( void )
         cprintf("Build Date:    "__DATE__", "__TIME__"\n");
         print_modem_build_id();
         cprintf("Serial Number: %s\n\n", serialno[0] ? serialno : "UNKNOWN");
+
+        flash_dump_ptn();
    }
 #endif
 }
@@ -457,6 +459,11 @@ int _main(unsigned zero, unsigned type, unsigned tags)
         linux_type = board_machtype();
         linux_tags = 0;
     }
+#ifdef USE_SMEM
+#ifndef SURF7X30
+    smem_ptable_init();
+#endif
+#endif
 
     board_init();
     keypad_init();
@@ -464,13 +471,13 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     dprintf_set_putc(uart_putc);
 
     if(linux_tags == 0) {
-            /* generate atags containing partitions 
-             * from the bootloader, etc 
+            /* generate atags containing partitions
+             * from the bootloader, etc
              */
         linux_tags = ADDR_TAGS;
         create_atags(linux_tags, 0, 0, 0);
     }
-    
+
     if (cmdline) {
         char *sn = strstr(cmdline, SERIALNO_STR);
         if (sn) {
@@ -482,8 +489,6 @@ int _main(unsigned zero, unsigned type, unsigned tags)
             *s++ = 0;
         }
     }
-
-    flash_dump_ptn();
 
     flash_init();
 

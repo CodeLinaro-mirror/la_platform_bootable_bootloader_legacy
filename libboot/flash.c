@@ -47,7 +47,7 @@ void flash_dump_ptn(void)
     unsigned n;
     for(n = 0; n < pcount; n++) {
         ptentry *ptn = ptable + n;
-        dprintf("ptn %d name='%s' start=%d len=%d\n",
+        cprintf("ptn %d name='%s' start=%d len=%d\n",
                 n, ptn->name, ptn->start, ptn->length);
     }
 }
