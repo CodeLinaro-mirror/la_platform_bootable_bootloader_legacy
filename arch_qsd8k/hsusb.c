@@ -351,6 +351,14 @@ void ulpi_write(unsigned val, unsigned reg)
     while(readl(USB_ULPI_VIEWPORT) & ULPI_RUN) ;
 }
 
+void usb_clock_init(void)
+{
+    writel(0x00000100, USBH_NS_REG);
+    writel(0x00000900, USBH_NS_REG);
+    writel(0x00000A00, USBH_NS_REG);
+    writel(0x00002A00, USBH_NS_REG);
+}
+
 void board_usb_init(void);
 void board_ulpi_init(void);
 
@@ -361,14 +369,20 @@ void usb_init(void)
     memset(epts, 0, 32 * sizeof(struct ept_queue_head));
     
     board_usb_init();
+
+#ifdef SURF7X30
+    usb_clock_init();
+#endif
     
         /* select ULPI phy */
     writel(0x81000000, USB_PORTSC);
 
         /* RESET */
     writel(0x00080002, USB_USBCMD);
+#ifndef SURF7X30
     mdelay(20);
-    
+#endif
+
     board_ulpi_init();
     
     writel((unsigned) epts, USB_ENDPOINTLISTADDR);
@@ -391,7 +405,9 @@ void usb_shutdown(void)
 {
         /* disable pullup */
     writel(0x0008000, USB_USBCMD);
+#ifndef SURF7X30
     mdelay(10);
+#endif
 }
 
 /*
@@ -417,11 +433,15 @@ void usb_poll(void)
 
       if(usb_connected && !charger_connected)
       {
+#ifndef SURF7X30
          mdelay(20);
+#endif
          /* go to RUN mode (D+ pullup enable) */
          writel(0x00080001, USB_USBCMD);
+#ifndef SURF7X30
          mdelay(10);
          usb_chg_detect_type();
+#endif
          charger_connected = TRUE;
       }
       else if(!usb_connected && charger_connected)
@@ -443,14 +463,17 @@ void usb_poll(void)
            register (offset 0x170) by writing a value of 0x60040048.
           */
          ulpi_write(0x48, 0x04);
+#ifndef SURF7X30
          usb_charger_reset_8k();
          charger_usb_disconnected();
+#endif
          charger_connected = FALSE;
       }
-
+#ifndef SURF7X30
       if(WALL_CHARGER == TRUE || HOST_CHARGER == TRUE){
          battery_charging_image();
       }
+#endif
    } else if ((readl(USB_USBCMD) & 0x01) == 0){
       writel(0x00080001, USB_USBCMD);
    }
@@ -479,9 +502,11 @@ void usb_poll(void)
         usb_status(0, usb_highspeed);
     }
     if(n & STS_SLI) {
+#ifndef SURF7X30
         if(HOST_CHARGER == TRUE){
            charger_usb_i(2);
         }
+#endif
         DBG("-- suspend --\n");
     }
     if(n & STS_PCI) {
@@ -492,12 +517,14 @@ void usb_poll(void)
         } else {
             usb_highspeed = 0;
         }
+#ifndef SURF7X30
         if(HOST_CHARGER == TRUE && usb_config_value){
            charger_usb_i(500);
         }
         if(HOST_CHARGER == TRUE && !usb_config_value){
            charger_usb_i(100);
         }
+#endif
     }
     if(n & STS_UEI) dprintf("<UEI %x>\n", readl(USB_ENDPTCOMPLETE));
 #if 0

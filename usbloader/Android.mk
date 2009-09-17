@@ -20,7 +20,7 @@ ifneq (, $(filter qsd8250_surf qsd8250_ffa, $(TARGET_PRODUCT)))
 endif
 
 ifneq (, $(filter msm7630_surf msm7630_ffa, $(TARGET_PRODUCT)))
-  LOCAL_CFLAGS += -DQCOM_SCORPION -DSURF7X30
+  LOCAL_CFLAGS += -DQCOM_SCORPION -DSURF7X30 -DSURF7X30_BYPASS_CONSOLE_INIT
 endif
 
 ifneq (, $(filter msm7627_surf msm7627_ffa, $(TARGET_PRODUCT)))

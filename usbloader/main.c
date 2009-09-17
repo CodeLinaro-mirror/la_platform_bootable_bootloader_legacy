@@ -109,7 +109,7 @@ int display_initialized = 0;
 void display_init( void )
 {
 /* Temporary disabling 7627 FFA console initialization */
-#ifndef FFA7627_BYPASS_CONSOLE_INIT
+#if ((!defined (FFA7627_BYPASS_CONSOLE_INIT)) && (!defined (SURF7X30_BYPASS_CONSOLE_INIT)))
     if(!display_initialized)
     {
         console_init();
