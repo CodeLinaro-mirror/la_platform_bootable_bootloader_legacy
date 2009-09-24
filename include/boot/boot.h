@@ -35,6 +35,8 @@
 #define BATT_FULL 255
 #ifdef SURF8K
 #define KEYPAD_DELAY 150
+#elif SURF7X30
+#define KEYPAD_DELAY 500
 #else
 #define KEYPAD_DELAY 50
 #endif
