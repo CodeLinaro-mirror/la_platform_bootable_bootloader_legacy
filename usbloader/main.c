@@ -435,12 +435,9 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 
     flash_init();
 
-#ifndef SURF7X30
-    /* keypad is scanned for any key pressed */
     for(n = 0; n < KEYPAD_DELAY; n++) {
         boot_poll();
     }
-#endif
 
 #ifdef SURF8K
     if(!boot_from_flash) {
