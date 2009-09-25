@@ -49,6 +49,7 @@ void gpio_keypad_scan_keys(gpio_keypad_info *keypad);
 
 /* SSBI 2.0 controller registers */
 #define MSM_SSBI_BASE                   0xAD900000
+#define SMEM_BASE                       0x100000
 
 #define SSBI_TIMEOUT_US			100
 
@@ -56,9 +57,9 @@ void gpio_keypad_scan_keys(gpio_keypad_info *keypad);
 #define SSBI2_RESET			0x0004
 #define SSBI2_CMD			0x0008
 #define SSBI2_RD			0x0010
-#define SSBI2_STATUS			0x14
+#define SSBI2_STATUS			0x0014
 #define SSBI2_PRIORITIES		0x0018
-#define SSBI2_MODE2			0x1C
+#define SSBI2_MODE2			0x001C
 
 /* SSBI_CMD fields */
 #define SSBI_CMD_SEND_TERM_SYM		(0x01 << 27)

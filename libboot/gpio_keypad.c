@@ -286,7 +286,11 @@ int ssbi_keypad_init(void)
 {
     int loop = 0;
     unsigned char kypd_cntl_init = 0xFC;
-    unsigned char kypd_scan_init = 0xAE;
+    unsigned char kypd_scan_init = 0x00;
+    int *modem_stat_check = (SMEM_BASE + 0x14);
+
+    /* Wait for modem to be ready before keypad init */
+    while (readl(modem_stat_check) != 1);
 
     if (i2c_ssbi_write_bytes(&kypd_cntl_init, 1, SSBI_REG_KYPD_CNTL_ADDR))
       dprintf ("Error in initializing SSBI_REG_KYPD_CNTL register\n");
@@ -308,6 +312,8 @@ void scan_qwerty_keypad(qwerty_keypad_info  *qwerty_keypad)
     int shift = 0;
     static int key_detected = 0;
 
+    ssbi_keypad_init();
+
     if (i2c_ssbi_read_bytes(qwerty_keypad->rec_keys, 18, SSBI_REG_KYPD_REC_DATA_ADDR))
       dprintf ("Error in initializing SSBI_REG_KYPD_CNTL register\n");
 
@@ -317,7 +323,7 @@ void scan_qwerty_keypad(qwerty_keypad_info  *qwerty_keypad)
     while (rows--) {
         if (qwerty_keypad->rec_keys[rows] != qwerty_keypad->old_keys[rows]) {
 	    while (columns--) {
-	        column_keys = (qwerty_keypad->old_keys[rows]);
+	        column_keys = (qwerty_keypad->rec_keys[rows]);
 	        if ((0x01 << columns) & (~column_keys)) {
 	            shift = (rows * qwerty_keypad->columns) + columns;
 	            if (qwerty_keypad->key_map[shift]) {
