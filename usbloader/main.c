@@ -40,6 +40,14 @@
 #define FLASH_PAGE_BITS 11
 #define ADDR_TAGS    TAGS_ADDR
 
+#ifdef SURF7X30
+#define EBI1_SIZE_198M 0xC600000
+#define EBI1_SIZE_123M 0x7B00000
+#define EBI1_SIZE_75M  0x4B00000
+#define EBI1_ADR1    PHYSICAL_DRAM_BASE
+#define EBI1_ADR2    0x40000000
+#endif
+
 #ifdef SURF8K
 #define EBI1_SIZE1   0x0E000000 //224MB for 256/512/1024MB RAM
 #define EBI1_ADR1    PHYSICAL_DRAM_BASE
@@ -147,9 +155,53 @@ static void create_atags(unsigned taddr, const char *cmdline,
     unsigned *tags = (unsigned *) taddr;
     unsigned ebi1_size2;
 
+    struct smem_build_id *modem_build_id;
+    unsigned int build_id_struct_len=0;
+    char *build_type;
+    int lpddr2 = 0;
+
     // ATAG_CORE
     tags[n++] = 2;
     tags[n++] = 0x54410001;
+
+#ifdef SURF7X30
+    // ATAG_MEM
+    // Runtime detection of board type using build id as different hardware id 
+    // is not available at this time.
+    #ifdef USE_SMEM
+    modem_build_id =
+           (struct smem_build_id*)smem_get_entry( SMEM_BUILD_ID_LOCATION,
+                                               &build_id_struct_len );
+    if( modem_build_id && build_id_struct_len)
+    {
+        build_type  = (char *)(modem_build_id->build_id) + 8;
+        if (*build_type == 'A')
+        {
+            lpddr2 = 1;
+        }
+    }
+    #endif
+
+    if (!lpddr2){
+        // 198M setup
+        tags[n++] = 4;
+        tags[n++] = 0x54410002;
+        tags[n++] = EBI1_SIZE_198M;
+        tags[n++] = EBI1_ADR1;
+    }else{
+        // 123M + 75M setup
+        tags[n++] = 4;
+        tags[n++] = 0x54410002;
+        tags[n++] = EBI1_SIZE_123M;
+        tags[n++] = EBI1_ADR1;
+
+        tags[n++] = 4;
+        tags[n++] = 0x54410002;
+        tags[n++] = EBI1_SIZE_75M;;
+        tags[n++] = EBI1_ADR2;
+    }
+
+#endif
 
 #ifdef SURF8K
     // ATAG_MEM
