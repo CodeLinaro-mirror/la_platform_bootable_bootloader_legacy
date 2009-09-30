@@ -432,7 +432,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     smem_init();
 #endif
 
-#ifdef SURF7X2X
+#if ((defined (SURF7X2X)) && (!defined (SURF7X25)))
     /* 7x27 target requires pll enable with shared memory lock
      * This shared memory lock is not valid when calling arm11_clock_init
      * in nandwrite context.  So seperating it out here and calling it only

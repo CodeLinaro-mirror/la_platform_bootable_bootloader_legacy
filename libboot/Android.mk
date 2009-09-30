@@ -26,6 +26,9 @@ endif
 ifneq (, $(filter msm7627_surf msm7627_ffa, $(TARGET_PRODUCT)))
   LOCAL_CFLAGS += -DSURF7X2X
 endif
+ifneq (, $(filter msm7625_surf msm7625_ffa, $(TARGET_PRODUCT)))
+  LOCAL_CFLAGS += -DSURF7X2X -DSURF7X25
+endif
 
 LOCAL_MODULE := libboot
 
