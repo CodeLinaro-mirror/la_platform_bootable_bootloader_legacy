@@ -431,7 +431,16 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 #ifdef USE_SMEM
     smem_init();
 #endif
-    
+
+#ifdef SURF7X2X
+    /* 7x27 target requires pll enable with shared memory lock
+     * This shared memory lock is not valid when calling arm11_clock_init
+     * in nandwrite context.  So seperating it out here and calling it only
+     * when enabling clocks in usbloader
+     */
+    arm11_smem_pll_enable();
+#endif
+
     arm11_clock_init();
 
         /* must do this before board_init() so that we

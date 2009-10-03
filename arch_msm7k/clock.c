@@ -326,10 +326,8 @@ void arm11_clock_test(void)
 }
 #endif
 
-void arm11_clock_init(void)
+void arm11_smem_pll_enable()
 {
-    unsigned *x = tbl;
-
 #ifdef SURF7X2X
     unsigned int *smem_clkregim_spinlock_addr = (unsigned int *) \
     smem_get_entry(SMEM_SPINLOCK_ARRAY_INDEX, NULL) + CLK_REGIME_SPINLOCK_INDEX;
@@ -340,6 +338,12 @@ void arm11_clock_init(void)
 
     release_smem_spinlock(smem_clkregim_spinlock_addr);
 #endif
+
+}
+
+void arm11_clock_init(void)
+{
+    unsigned *x = tbl;
 
     while(*x) {
         unsigned *ptr = (unsigned*) *x++;
