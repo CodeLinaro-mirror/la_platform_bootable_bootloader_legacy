@@ -30,7 +30,12 @@
 #ifndef __ASM_ARCH_MSM7200_GPT_H
 #define __ASM_ARCH_MSM7200_GPT_H
 
+#ifdef SURF7X30
+#define MSM_TMR_BASE 0xC0100000
+#define MSM_GPT_BASE (MSM_TMR_BASE + 0x04)
+#else
 #define MSM_GPT_BASE 0xAC100000
+#endif
 
 #define GPT_REG(off) (MSM_GPT_BASE + (off))
 
