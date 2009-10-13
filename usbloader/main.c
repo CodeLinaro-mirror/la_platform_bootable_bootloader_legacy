@@ -40,6 +40,8 @@
 #define FLASH_PAGE_BITS 11
 #define ADDR_TAGS    TAGS_ADDR
 
+#define SMEM_APPS_BOOT_MODE 106
+
 #ifdef SURF7X30
 #define EBI1_SIZE_198M 0xC600000
 #define EBI1_SIZE_123M 0x7B00000
@@ -56,6 +58,9 @@
 #define EBI1_SIZE2_1G     0x30000000 //768MB for 1GB RAM
 #undef ENABLE_512M_RAM
 #endif
+
+#define RECOVERY_MODE 0x77665502
+#define FASTBOOT_MODE 0x77665500
 
 void usbloader_init(void);
 void usb_poll(void);
@@ -285,6 +290,25 @@ static void boot_linux(unsigned kaddr)
 
 unsigned char raw_header[4096];
 static int boot_into_recovery = 0;
+static int boot_from_flash = 1;
+static int stop_charging = 1;
+
+void check_reboot_reason()
+{
+#ifdef USE_SMEM
+    unsigned *reason = 0;
+    unsigned reason_len=0;
+    reason = (unsigned *)smem_get_entry( SMEM_APPS_BOOT_MODE,&reason_len);
+    if( reason && reason_len){
+        if (*reason == RECOVERY_MODE){
+            boot_into_recovery = 1;
+        }else if(*reason == FASTBOOT_MODE){
+            boot_from_flash = 0;
+            stop_charging   = -1;
+        }
+    }
+#endif
+}
 
 int boot_linux_from_flash(void)
 {
@@ -375,8 +399,6 @@ void xdcc_putc(unsigned x)
 #define SERIALNO_STR "androidboot.serialno="
 #define SERIALNO_LEN strlen(SERIALNO_STR)
 
-static int boot_from_flash = 1;
-static int stop_charging = 1;
 
 void key_changed(unsigned int key, unsigned int down)
 {
@@ -504,6 +526,8 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     for(n = 0; n < KEYPAD_DELAY; n++) {
         boot_poll();
     }
+
+     check_reboot_reason();
 
 #ifdef SURF8K
     if(!boot_from_flash) {
