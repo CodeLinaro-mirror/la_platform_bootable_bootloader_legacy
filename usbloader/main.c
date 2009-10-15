@@ -43,9 +43,9 @@
 #define SMEM_APPS_BOOT_MODE 106
 
 #ifdef SURF7X30
-#define EBI1_SIZE_198M 0xC600000
+#define EBI1_SIZE_195M 0xC300000
 #define EBI1_SIZE_123M 0x7B00000
-#define EBI1_SIZE_75M  0x4B00000
+#define EBI1_SIZE_72M  0x4800000
 #define EBI1_ADR1    PHYSICAL_DRAM_BASE
 #define EBI1_ADR2    0x40000000
 #endif
@@ -61,6 +61,7 @@
 
 #define RECOVERY_MODE 0x77665502
 #define FASTBOOT_MODE 0x77665500
+#define EMMC_BOOT_IMG_HEADER_ADDR 0xFF000
 
 void usbloader_init(void);
 void usb_poll(void);
@@ -154,6 +155,8 @@ int check_for_1gb(void)
       return 0;
 }
 
+static int emmc_boot = 0; // Flag to check if emmc boot
+
 static void create_atags(unsigned taddr, const char *cmdline,
                          unsigned raddr, unsigned rsize)
 {
@@ -193,7 +196,7 @@ static void create_atags(unsigned taddr, const char *cmdline,
         // 198M setup
         tags[n++] = 4;
         tags[n++] = 0x54410002;
-        tags[n++] = EBI1_SIZE_198M;
+        tags[n++] = EBI1_SIZE_195M;
         tags[n++] = EBI1_ADR1;
     }else{
         // 123M + 75M setup
@@ -204,7 +207,7 @@ static void create_atags(unsigned taddr, const char *cmdline,
 
         tags[n++] = 4;
         tags[n++] = 0x54410002;
-        tags[n++] = EBI1_SIZE_75M;;
+        tags[n++] = EBI1_SIZE_72M;;
         tags[n++] = EBI1_ADR2;
     }
 
@@ -241,21 +244,22 @@ static void create_atags(unsigned taddr, const char *cmdline,
         tags[n++] = raddr;
         tags[n++] = rsize;
     }
+    if (!emmc_boot){
+        if((pcount = flash_get_ptn_count())){
+            ptentry *ptn;
+            unsigned pn;
+            unsigned m = n + 2;
 
-    if((pcount = flash_get_ptn_count())){
-        ptentry *ptn;
-        unsigned pn;
-        unsigned m = n + 2;
+            for(pn = 0; pn < pcount; pn++) {
+                ptn = flash_get_ptn(pn);
+                memcpy(tags + m, ptn, sizeof(ptentry));
+                m += (sizeof(ptentry) / sizeof(unsigned));
+            }
 
-        for(pn = 0; pn < pcount; pn++) {
-            ptn = flash_get_ptn(pn);
-            memcpy(tags + m, ptn, sizeof(ptentry));
-            m += (sizeof(ptentry) / sizeof(unsigned));
+            tags[n + 0] = m - n;
+            tags[n + 1] = 0x4d534d70;
+            n = m;
         }
-        
-        tags[n + 0] = m - n;
-        tags[n + 1] = 0x4d534d70;
-        n = m;
     }
     if(cmdline && cmdline[0]) {
         const char *src;
@@ -317,47 +321,53 @@ int boot_linux_from_flash(void)
     ptentry *p;
     unsigned offset = 0;
     const char *cmdline;
+    if (!emmc_boot){
+        if (!boot_into_recovery)
+        {
+            if((p = flash_find_ptn("boot")) == 0) {
+                DISPLAY_MSG("NO BOOT PARTITION\n");
+                return -1;
+            }
+        }
+        else
+        {
+            if((p = flash_find_ptn("recovery")) == 0) {
+                DISPLAY_MSG("NO RECOVERY PARTITION\n");
+                return -1;
+            }
+        }
 
-    if (!boot_into_recovery)
-    {
-        if((p = flash_find_ptn("boot")) == 0) {
-            DISPLAY_MSG("NO BOOT PARTITION\n");
+        if(flash_read(p, offset, raw_header, FLASH_PAGE_SIZE)) {
+            DISPLAY_MSG("CANNOT READ BOOT IMAGE HEADER\n");
+            return -1;
+        }
+        offset += FLASH_PAGE_SIZE;
+
+        if(memcmp(hdr->magic, BOOT_MAGIC, BOOT_MAGIC_SIZE)) {
+            DISPLAY_MSG("INVALID BOOT IMAGE HEADER\n");
+            return -1;
+        }
+
+        n = (hdr->kernel_size + (FLASH_PAGE_SIZE - 1)) & (~(FLASH_PAGE_SIZE - 1));
+        if(flash_read(p, offset, (void*) hdr->kernel_addr, n)) {
+            DISPLAY_MSG("CANNOT READ KERNEL IMAGE\n");
+            return -1;
+        }
+        offset += n;
+
+        n = (hdr->ramdisk_size + (FLASH_PAGE_SIZE - 1)) & (~(FLASH_PAGE_SIZE - 1));
+        if(flash_read(p, offset, (void*) hdr->ramdisk_addr, n)) {
+            DISPLAY_MSG("CANNOT READ RAMDISK IMAGE\n");
+            return -1;
+        }
+        offset += n;
+    }else{
+        hdr = EMMC_BOOT_IMG_HEADER_ADDR;
+        if(memcmp(hdr->magic, BOOT_MAGIC, BOOT_MAGIC_SIZE)) {
+            DISPLAY_MSG("INVALID BOOT IMAGE HEADER\n");
             return -1;
         }
     }
-    else
-    {
-        if((p = flash_find_ptn("recovery")) == 0) {
-            DISPLAY_MSG("NO RECOVERY PARTITION\n");
-            return -1;
-        }
-    }
-
-    if(flash_read(p, offset, raw_header, FLASH_PAGE_SIZE)) {
-        DISPLAY_MSG("CANNOT READ BOOT IMAGE HEADER\n");
-        return -1;
-    }
-    offset += FLASH_PAGE_SIZE;
-    
-    if(memcmp(hdr->magic, BOOT_MAGIC, BOOT_MAGIC_SIZE)) {
-        DISPLAY_MSG("INVALID BOOT IMAGE HEADER\n");
-        return -1;
-    }
-
-    n = (hdr->kernel_size + (FLASH_PAGE_SIZE - 1)) & (~(FLASH_PAGE_SIZE - 1));
-    if(flash_read(p, offset, (void*) hdr->kernel_addr, n)) {
-        DISPLAY_MSG("CANNOT READ KERNEL IMAGE\n");
-        return -1;
-    }
-    offset += n;
-
-    n = (hdr->ramdisk_size + (FLASH_PAGE_SIZE - 1)) & (~(FLASH_PAGE_SIZE - 1));
-    if(flash_read(p, offset, (void*) hdr->ramdisk_addr, n)) {
-        DISPLAY_MSG("CANNOT READ RAMDISK IMAGE\n");
-        return -1;
-    }
-    offset += n;
-    
     dprintf("\nkernel  @ %x (%d bytes)\n", hdr->kernel_addr, hdr->kernel_size);
     dprintf("ramdisk @ %x (%d bytes)\n\n\n", hdr->ramdisk_addr, hdr->ramdisk_size);
 
@@ -450,6 +460,9 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     const char *cmdline = 0;
     int n;
     int usb_initialized = 0;
+    struct smem_build_id *modem_build_id;
+    unsigned int build_id_struct_len=0;
+    char *build_type;
 #ifdef USE_SMEM
     smem_init();
 #endif
@@ -497,8 +510,24 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 #endif
 
     board_init();
-    keypad_init();
-
+#ifdef SURF7X30
+#ifdef USE_SMEM
+    modem_build_id =
+           (struct smem_build_id*)smem_get_entry( SMEM_BUILD_ID_LOCATION,
+                                               &build_id_struct_len );
+    if( modem_build_id && build_id_struct_len)
+    {
+        build_type  = (char *)(modem_build_id->build_id) + 13;
+        if (*build_type == 'S')
+        {
+            emmc_boot = 1;
+        }
+    }
+#endif
+#endif
+    if (!emmc_boot) {
+        keypad_init();
+    }
     dprintf_set_putc(uart_putc);
 
     if(linux_tags == 0) {
@@ -520,14 +549,14 @@ int _main(unsigned zero, unsigned type, unsigned tags)
             *s++ = 0;
         }
     }
+    if(!emmc_boot) {
+        flash_init();
 
-    flash_init();
-
-    for(n = 0; n < KEYPAD_DELAY; n++) {
-        boot_poll();
+        for(n = 0; n < KEYPAD_DELAY; n++) {
+            boot_poll();
+        }
     }
-
-     check_reboot_reason();
+	check_reboot_reason();
 
 #ifdef SURF8K
     if(!boot_from_flash) {
