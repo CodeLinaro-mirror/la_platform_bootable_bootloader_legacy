@@ -81,6 +81,8 @@ static unsigned revision = 0;
 
 char serialno[32];
 
+const char *emmc_flag=" androidboot.emmc=true";
+
 void dump_smem_info(void);
 
 #define SMEM_BUILD_ID_LOCATION	137
@@ -269,7 +271,12 @@ static void create_atags(unsigned taddr, const char *cmdline,
         dst = (char*) (tags + n + 2);
         src = cmdline;
         while((*dst++ = *src++)) len++;
-        
+        if(emmc_boot)
+        {
+            src = emmc_flag;
+            *dst--;
+            while((*dst++ = *src++)) len++;
+        }
         len++;
         len = (len + 3) & (~3);
 
