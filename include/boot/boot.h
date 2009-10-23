@@ -43,6 +43,30 @@
 
 #include <boot/flash.h>
 
+#define SMEM_BUILD_ID_LOCATION	137
+#define SMEM_BUILD_ID_LENGTH	32
+
+//Enum values for 7x30 target platforms.
+enum
+{
+    HW_PLATFORM_UNKNOWN = 0,
+    HW_PLATFORM_SURF    = 1,
+    HW_PLATFORM_FFA     = 2,
+    HW_PLATFORM_FLUID   = 3,
+    HW_PLATFORM_32BITS  = 0x7FFFFFFF
+};
+
+struct smem_build_id
+{
+    unsigned format;
+    unsigned msm_id;
+    unsigned msm_version;
+    char     build_id[SMEM_BUILD_ID_LENGTH];
+    unsigned raw_msm_id;
+    unsigned raw_msm_version;
+    unsigned hw_platform;
+};
+
 static inline void DWB(void) /* drain write buffer */
 {
     asm volatile (

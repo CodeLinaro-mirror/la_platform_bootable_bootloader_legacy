@@ -85,18 +85,6 @@ const char *emmc_flag=" androidboot.emmc=true";
 
 void dump_smem_info(void);
 
-#define SMEM_BUILD_ID_LOCATION	137
-#define SMEM_BUILD_ID_LENGTH	32
-
-struct smem_build_id
-{
-    unsigned format;
-    unsigned msm_id;
-    unsigned msm_version;
-    unsigned build_id[SMEM_BUILD_ID_LENGTH];
-};
-
-
 static void print_modem_build_id( void )
 {
     struct smem_build_id *modem_build_id;
