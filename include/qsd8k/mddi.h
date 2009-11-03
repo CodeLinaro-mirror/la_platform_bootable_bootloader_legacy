@@ -30,7 +30,11 @@
 #ifndef __ASM_ARCH_MSM7200_MDDI_H
 #define __ASM_ARCH_MSM7200_MDDI_H
 
+#ifdef SURF7X30
+#define MSM_MDDI_BASE 0xAD600000
+#else
 #define MSM_MDDI_BASE 0xAA600000
+#endif
 
 /* see 80-VA736-2 C pp 776-787 */
 
