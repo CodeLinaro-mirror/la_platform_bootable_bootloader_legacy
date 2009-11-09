@@ -48,13 +48,21 @@ void get_version_modem_sbl(char *s)
     get_version(s, VERSION_MODEM_SBL);
 }
 
+#ifndef SURF7X30
 #define MSM_CSR_BASE 0xAC100000
 
 #define MSM_A2M_INT(n) (MSM_CSR_BASE + 0x400 + (n) * 4)
+#else
+#define MSM_GCC_BASE 0xC0182000
+#endif
 
 static inline void notify_other_proc_comm(void)
 {
-	writel(1, MSM_A2M_INT(6));
+    #ifndef SURF7X30
+    writel(1, MSM_A2M_INT(6));
+    #else
+    writel(1 << 6, MSM_GCC_BASE + 0x8);
+    #endif
 }
 
 #define APP_COMMAND (MSM7K_SHARED_PHYS + 0x00)
