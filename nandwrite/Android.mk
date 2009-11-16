@@ -17,10 +17,10 @@ ifneq (, $(filter msm7630_surf msm7630_ffa, $(TARGET_PRODUCT)))
   LOCAL_CFLAGS += -DQCOM_SCORPION -DSURF7X30 -DUSE_SMEM
 endif
 ifneq (, $(filter msm7627_surf msm7627_ffa, $(TARGET_PRODUCT)))
-  LOCAL_CFLAGS += -DSURF7X2X
+  LOCAL_CFLAGS += -DSURF7X2X -DUSE_SMEM
 endif
 ifneq (, $(filter msm7625_surf msm7625_ffa, $(TARGET_PRODUCT)))
-  LOCAL_CFLAGS += -DSURF7X2X -DSURF7X25
+  LOCAL_CFLAGS += -DSURF7X2X -DSURF7X25 -DUSE_SMEM
 endif
 
 LOCAL_MODULE := nandwrite
