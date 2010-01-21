@@ -1,5 +1,5 @@
-CC = arm-eabi-gcc
-AR = arm-eabi-ar
+CC = arm-none-linux-gnueabi-gcc
+AR = arm-none-linux-gnueabi-ar
 
 ASM_SRC = sc_sa_fuse_ro.S
 ASM_OBJ = sc_sa_fuse_ro.o

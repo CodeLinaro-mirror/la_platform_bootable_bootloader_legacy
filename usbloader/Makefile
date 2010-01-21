@@ -1,6 +1,6 @@
-CC = arm-eabi-gcc
-LD = arm-eabi-ld
-OBJ_COPY = arm-eabi-objcopy
+CC = arm-none-linux-gnueabi-gcc
+LD = arm-none-linux-gnueabi-ld
+OBJ_COPY = arm-none-linux-gnueabi-objcopy
 
 ASM_SRC = init.S
 ASM_OBJ = init.o

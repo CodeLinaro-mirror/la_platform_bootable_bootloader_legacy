@@ -1,5 +1,5 @@
-CC = arm-eabi-gcc
-AR = arm-eabi-ar
+CC = arm-none-linux-gnueabi-gcc
+AR = arm-none-linux-gnueabi-ar
 
 SRC = dprintf.c xprintf.c cprintf.c sprintf.c malloc.c memcmp.c memcpy.c memset.c strcpy.c strlen.c strcmp.c strstr.c crypto.c rsa.c sha.c
 OBJ = dprintf.o xprintf.o cprintf.o sprintf.o malloc.o memcmp.o memcpy.o memset.o strcpy.o strlen.o strcmp.o strstr.o crypto.o rsa.o sha.o

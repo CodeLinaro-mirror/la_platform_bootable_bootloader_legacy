@@ -1,5 +1,5 @@
-CC = arm-eabi-gcc
-AR = arm-eabi-ar
+CC = arm-none-linux-gnueabi-gcc
+AR = arm-none-linux-gnueabi-ar
 
 ASM_SRC = dcc.S irq.S jtag.S misc.S
 ASM_OBJ = dcc.o irq.o jtag.o misc.o
