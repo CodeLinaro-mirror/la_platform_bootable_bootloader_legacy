@@ -62,6 +62,10 @@
 #define RECOVERY_MODE 0x77665502
 #define FASTBOOT_MODE 0x77665500
 
+int raise(int sig) {
+      return 0;
+}
+
 void usbloader_init(void);
 void usb_poll(void);
 void uart_putc(unsigned);
