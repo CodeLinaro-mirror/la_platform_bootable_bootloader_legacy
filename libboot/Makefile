@@ -19,3 +19,7 @@ ARFLAGS = crs
 
 libboot.a: $(OBJ)
 	$(AR) $(ARFLAGS) $@ $^
+
+.PHONY : clean
+clean:
+	rm -rf $(OBJ) libboot.a

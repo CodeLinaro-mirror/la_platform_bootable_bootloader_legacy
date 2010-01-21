@@ -26,3 +26,7 @@ ARFLAGS = crs
 
 libboot_arch_qsd8k.a: $(ASM_OBJ) $(OBJ)
 	$(AR) $(ARFLAGS) $@ $^
+
+.PHONY : clean
+clean:
+	rm -rf $(ASM_OBJ) $(OBJ) libboot_arch_qsd8k.a

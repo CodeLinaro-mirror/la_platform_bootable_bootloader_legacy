@@ -35,3 +35,7 @@ usbloader: $(ASM_OBJ) $(OBJ)
 		--start-group ../../qsd8250_ffa/boot/libboot_board_qsd8250_ffa.a ../arch_qsd8k/libboot_arch_qsd8k.a ../arch_armv6/libboot_arch_armv6.a ../libboot/libboot.a ../libc/libboot_c.a --end-group \
 		`$(CC) -mthumb-interwork -print-libgcc-file-name`
 	$(OBJ_COPY) -O binary usbloader.elf usbloader
+
+.PHONY : clean
+clean:
+	rm -rf $(ASM_OBJ) $(OBJ) usbloader.elf usbloader

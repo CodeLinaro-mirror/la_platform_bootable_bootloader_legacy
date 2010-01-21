@@ -5,3 +5,11 @@ all:
 	cd libboot && $(MAKE)
 	cd libc && $(MAKE)
 	cd usbloader && $(MAKE)
+
+.PHONY : clean
+clean:
+	cd arch_qsd8k && $(MAKE) clean
+	cd arch_armv6 && $(MAKE) clean
+	cd libboot && $(MAKE) clean
+	cd libc && $(MAKE) clean
+	cd usbloader && $(MAKE) clean

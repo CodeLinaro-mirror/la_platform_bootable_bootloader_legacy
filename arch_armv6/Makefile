@@ -16,3 +16,7 @@ ARFLAGS = crs
 
 libboot_arch_armv6.a: $(ASM_OBJ)
 	$(AR) $(ARFLAGS) $@ $^
+
+.PHONY : clean
+clean:
+	rm -rf $(ASM_OBJ) libboot_arch_armv6.a
