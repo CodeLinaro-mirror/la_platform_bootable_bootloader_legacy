@@ -10,6 +10,7 @@ CFLAGS += -march=armv6
 CFLAGS += -DQCOM_SCORPION
 CFLAGS += -fomit-frame-pointer -fstrict-aliasing
 CFLAGS += -funswitch-loops -finline-limit=300
+CFLAGS += -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-exceptions
 
 %.o: %.c
 	$(CC) $(CFLAGS) $< -o $@

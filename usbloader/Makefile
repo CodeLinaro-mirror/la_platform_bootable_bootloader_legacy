@@ -23,6 +23,7 @@ CFLAGS += -DQCOM_SCORPION -DSURF8K
 
 CFLAGS += -fomit-frame-pointer -fstrict-aliasing
 CFLAGS += -funswitch-loops -finline-limit=300
+CFLAGS += -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-exceptions
 
 %.o: %.c
 	$(CC) $(CFLAGS) $< -o $@
