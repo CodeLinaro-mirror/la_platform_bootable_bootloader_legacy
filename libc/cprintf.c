@@ -34,7 +34,7 @@
 void cprintf(const char *fmt, ...)
 {
     va_list ap;
-    
+
     va_start(ap, fmt);
     __xprintf(fmt, ap, (void*) console_putc, 0);
     va_end(ap);

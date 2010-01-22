@@ -71,11 +71,9 @@ struct smsm_shared
 #define ID_SMD_CHANNELS 13
 #define ID_SHARED_STATE 82
 
-struct smem_shared *shared;
+volatile static struct smem_shared *shared = (void*) 0xE0100000;
 void smem_init(void)
 {
-    shared = (void*) 0x00100000;
-    
     dprintf("--- smem info ---\n");
     dprintf("heap: init=%x free=%x remain=%x\n",
             shared->heap_info.initialized,

@@ -29,6 +29,7 @@
 
 #include <boot/boot.h>
 #include <boot/board.h>
+#include <boot/gpio.h>
 #include <qsd8k/lcdc.h>
 #include <qsd8k/mdp.h>
 #include <qsd8k/shared.h>
@@ -63,39 +64,45 @@ static int mdp_drv_init(void)
 {
 }
 
+static unsigned clk_regime_md_reg_val(unsigned mval, unsigned dval)
+{
+    // M_VAL [31:16], not(2*D_VAL) [15:0]
+    return ((0xFFFF & mval) << 16) | (0xFFFF & ~(2*dval));
+}
+
+static unsigned clk_regime_ns_reg_val(unsigned mval, unsigned nval)
+{
+    // not(N_VAL-M_VAL) [23:16], enable LCDC clocks, dual edge, /4, global
+    return (0xFF & (~(nval-mval)))<<16 |
+        0x1<<11 | 0x1<<9 | 0x1<<8 | 0x0<<7 | 0x2<<5 | 0x3<<3 | 0x1;
+}
+
+void lcdc_clock_init(void)
+{
+    unsigned m=99, n=256, d=128;  // 768/4=192, 192*99/256=74.25MHz
+    writel(clk_regime_md_reg_val(m, d), LCDC_MD_REG);
+    writel(clk_regime_ns_reg_val(m, n), LCDC_NS_REG);
+}
+
+void mdp_clock_init(void)
+{
+}
+
 #define LCDC_PIXCLK_IN_PS 26
-#define LCDC_FB_PHYS      0x2b00000
+#define LCDC_FB_PHYS      0x02b00000
 #define LCDC_FB_BPP       16
 
-#if 1
-/* SURF */
-#define LCDC_FB_WIDTH     800
-#define LCDC_FB_HEIGHT    480
+#define LCDC_FB_WIDTH     1366
+#define LCDC_FB_HEIGHT    768
 
-#define LCDC_HSYNC_PULSE_WIDTH_DCLK 60
-#define LCDC_HSYNC_BACK_PORCH_DCLK  81
-#define LCDC_HSYNC_FRONT_PORCH_DCLK 81
+#define LCDC_HSYNC_PULSE_WIDTH_DCLK 40
+#define LCDC_HSYNC_BACK_PORCH_DCLK  80
+#define LCDC_HSYNC_FRONT_PORCH_DCLK 20
 #define LCDC_HSYNC_SKEW_DCLK        0
 
-#define LCDC_VSYNC_PULSE_WIDTH_LINES 2
-#define LCDC_VSYNC_BACK_PORCH_LINES  20
-#define LCDC_VSYNC_FRONT_PORCH_LINES 27
-
-#else
-/* FFA */
-#define LCDC_FB_WIDTH     480
-#define LCDC_FB_HEIGHT    800
-
-#define LCDC_HSYNC_PULSE_WIDTH_DCLK 60
-#define LCDC_HSYNC_BACK_PORCH_DCLK  144
-#define LCDC_HSYNC_FRONT_PORCH_DCLK 33
-#define LCDC_HSYNC_SKEW_DCLK        0
-
-#define LCDC_VSYNC_PULSE_WIDTH_LINES 2
-#define LCDC_VSYNC_BACK_PORCH_LINES  2
-#define LCDC_VSYNC_FRONT_PORCH_LINES 2
-
-#endif
+#define LCDC_VSYNC_PULSE_WIDTH_LINES 3
+#define LCDC_VSYNC_BACK_PORCH_LINES  22
+#define LCDC_VSYNC_FRONT_PORCH_LINES 1
 
 #define BIT(x)  (1<<(x))
 #define DMA_DSTC0G_8BITS (BIT(1)|BIT(0))
@@ -122,19 +129,22 @@ void mddi_init(void)
     /* seems like not needed */
 
     /* LCDC init */
+#if 0
     clock_enable(MDP_LCDC_PCLK_CLK);
     clock_enable(MDP_LCDC_PAD_PCLK_CLK);
-
-    clock_set_rate(MDP_LCDC_PCLK_CLK, 1000000000 / LCDC_PIXCLK_IN_PS);
-    clock_set_rate(MDP_LCDC_PAD_PCLK_CLK, 1000000000 / LCDC_PIXCLK_IN_PS);
+    clock_set_rate(MDP_LCDC_PCLK_CLK, 74250000);
+    clock_set_rate(MDP_LCDC_PAD_PCLK_CLK, 74250000);
+#endif
+    lcdc_clock_init();
 
     writel(LCDC_FB_PHYS, MSM_MDP_BASE1 + 0x90008);
     writel((LCDC_FB_HEIGHT << 16) | LCDC_FB_WIDTH, MSM_MDP_BASE1 + 0x90004);
     writel(LCDC_FB_WIDTH * LCDC_FB_BPP / 8, MSM_MDP_BASE1 + 0x9000c);
     writel(0, MSM_MDP_BASE1 + 0x90010);
 
-    writel(DMA_PACK_ALIGN_LSB|DMA_PACK_PATTERN_RGB|DMA_DITHER_EN|DMA_OUT_SEL_LCDC|
-           DMA_IBUF_FORMAT_RGB565|DMA_DSTC0G_8BITS|DMA_DSTC1B_8BITS|DMA_DSTC2R_8BITS,
+    writel(DMA_PACK_ALIGN_LSB|DMA_PACK_PATTERN_RGB|DMA_DITHER_EN|
+               DMA_OUT_SEL_LCDC|DMA_IBUF_FORMAT_RGB565|
+               DMA_DSTC0G_8BITS|DMA_DSTC1B_8BITS|DMA_DSTC2R_8BITS,
            MSM_MDP_BASE1 + 0x90000);
 
     int hsync_period  = LCDC_HSYNC_PULSE_WIDTH_DCLK + LCDC_HSYNC_BACK_PORCH_DCLK + LCDC_FB_WIDTH + LCDC_HSYNC_FRONT_PORCH_DCLK;
@@ -162,7 +172,8 @@ void mddi_init(void)
 
     writel(1, MSM_MDP_BASE1 + 0xe0000);
 
-    clock_enable(MDP_CLK);
+    //clock_enable(MDP_CLK);
+    mdp_clock_init();
 
     //panel_backlight(0);
 
@@ -170,13 +181,22 @@ void mddi_init(void)
 
     fb_width  = LCDC_FB_WIDTH;
     fb_height = LCDC_FB_HEIGHT;
+
     dprintf("panel is %d x %d\n", fb_width, fb_height);
 
     FB = LCDC_FB_PHYS; //alloc(2 * fb_width * fb_height);
 
     for(n = 0; n < (fb_width * fb_height); n++) FB[n] = 0;
 
-    //panel_backlight(1);
+    gpio_set(32, 1);
+    gpio_dir(32, 1);
+    mdelay(100);
+    gpio_set(20, 1);
+    gpio_dir(20, 1);
+    mdelay(100);
+    gpio_set(155, 1);
+    gpio_dir(155, 1);
+    //gpio_set(61, 1);
 }
 
 void *mddi_framebuffer(void)

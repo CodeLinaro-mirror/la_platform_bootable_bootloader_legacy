@@ -123,6 +123,7 @@ static struct flash_identification supported_flash[] =
    {0xd580b12c, 0xFFFFFFFF, (128<<20), 1, 2048, (2048<<6), 64, 0}, /*Micr*/
    {0x5590bc2c, 0xFFFFFFFF, (128<<20), 1, 2048, (2048<<6), 64, 0}, /*Micr*/
    {0x1580aa2c, 0xFFFFFFFF, (128<<20), 0, 2048, (2048<<6), 64, 0}, /*Micr*/
+   {0x1590ac2c, 0xFFFFFFFF, (511<<20), 0, 2048, (2048<<6), 64, 0}, /*Micr*/
    {0x5580baad, 0xFFFFFFFF, (256<<20), 1, 2048, (2048<<6), 64, 0}, /*Hynx*/
    {0x5510baad, 0xFFFFFFFF, (256<<20), 1, 2048, (2048<<6), 64, 0}, /*Hynx*/
    {0x004000ec, 0xFFFFFFFF, (256<<20), 0, 2048, (2048<<6), 64, 1}, /*Sams*/
@@ -142,71 +143,42 @@ static int flash_nand_read_id(dmov_s *cmdlist, unsigned *ptrlist)
     unsigned *ptr = ptrlist;
     unsigned *data = ptrlist + 4;
 
-    data[0] = 0 | 4;
-    data[1] = NAND_CMD_FETCH_ID;
-    data[2] = 1;
-    data[3] = 0;
-    data[4] = 0;
-    data[5] = 0;
-    data[6] = 0;
-    data[7] = 0xAAD40000;  /* Default value for CFG0 for reading device id */
-
-    /* Read NAND device id */
-    cmd[0].cmd = 0 | CMD_OCB;
-    cmd[0].src = paddr(&data[7]);
-    cmd[0].dst = NAND_DEV0_CFG0;
+    /* We trust the modem to have set up DM access to the NAND already. */
+    /* Read NAND device id from whichever chip select is already active. */
+    cmd[0].cmd = DST_CRCI_NAND_CMD | CMD_OCB;
+    data[0] = NAND_CMD_FETCH_ID;
+    cmd[0].src = paddr(&data[0]);
+    cmd[0].dst = NAND_FLASH_CMD;
     cmd[0].len = 4;
 
     cmd[1].cmd = 0;
-    cmd[1].src = NAND_SFLASHC_BURST_CFG;
-    cmd[1].dst = paddr(&data[5]);
+    data[1] = 1;
+    cmd[1].src = paddr(&data[1]);
+    cmd[1].dst = NAND_EXEC_CMD;
     cmd[1].len = 4;
 
-    cmd[2].cmd = 0;
-    cmd[2].src = paddr(&data[6]);
-    cmd[2].dst = NAND_SFLASHC_BURST_CFG;
+    cmd[2].cmd = SRC_CRCI_NAND_DATA;
+    cmd[2].src = NAND_FLASH_STATUS;
+    data[2] = 0;
+    cmd[2].dst = paddr(&data[2]);
     cmd[2].len = 4;
 
-    cmd[3].cmd = 0;
-    cmd[3].src = paddr(&data[0]);
-    cmd[3].dst = NAND_FLASH_CHIP_SELECT;
+    cmd[3].cmd = CMD_OCU | CMD_LC;
+    cmd[3].src = NAND_READ_ID;
+    data[3] = 0;
+    cmd[3].dst = paddr(&data[3]);
     cmd[3].len = 4;
-
-    cmd[4].cmd = DST_CRCI_NAND_CMD;
-    cmd[4].src = paddr(&data[1]);
-    cmd[4].dst = NAND_FLASH_CMD;
-    cmd[4].len = 4;
-
-    cmd[5].cmd = 0;
-    cmd[5].src = paddr(&data[2]);
-    cmd[5].dst = NAND_EXEC_CMD;
-    cmd[5].len = 4;
-
-    cmd[6].cmd = SRC_CRCI_NAND_DATA;
-    cmd[6].src = NAND_FLASH_STATUS;
-    cmd[6].dst = paddr(&data[3]);
-    cmd[6].len = 4;
-
-    cmd[7].cmd = 0;
-    cmd[7].src = NAND_READ_ID;
-    cmd[7].dst = paddr(&data[4]);
-    cmd[7].len = 4;
-
-    cmd[8].cmd = CMD_OCU | CMD_LC;
-    cmd[8].src = paddr(&data[5]);
-    cmd[8].dst = NAND_SFLASHC_BURST_CFG;
-    cmd[8].len = 4;
 
     ptr[0] = (paddr(cmd) >> 3) | CMD_PTR_LP;
 
     dmov_exec_cmdptr(DMOV_NAND_CHAN, ptr);
 
 #if VERBOSE
-    dprintf("status: %x\n", data[3]);
+    dprintf("status: %x\n", data[2]);
 #endif
-    flash_id = data[4];
-    flash_maker = data[4] & 0xff;
-    flash_device = (data[4] >> 8) & 0xff;
+    flash_id = data[3];
+    flash_maker = data[3] & 0xffff;
+    flash_device = (data[3] >> 16) & 0xffff;
 
     dprintf("nandid: %x maker %b device %b\n",
             flash_id, flash_maker, flash_device);

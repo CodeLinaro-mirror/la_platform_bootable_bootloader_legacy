@@ -170,6 +170,7 @@ struct ept_queue_item
 #define ULPI_DATA(n)          ((n) & 255)
 #define ULPI_DATA_READ(n)     (((n) >> 8) & 255)
 
-#define USBH_NS_REG           (0xAB8002C0)
+#define USBH_MD_REG           (0xA86003E4)
+#define USBH_NS_REG           (0xA86003E8)
 
 #endif

@@ -82,6 +82,7 @@ cold_boot:
 	str r0, apps_boot_tag
 #endif
 
+#ifdef QCOM_RELOCATE_TO_ZERO
 	ldr r5, =0xfffff000
 	ands r4, pc, r5
 	beq already_at_zero
@@ -95,6 +96,7 @@ cold_boot:
 	bne 1b
 		
 	mov pc, #0
+#endif
 
 already_at_zero:		
 	/* save registers for main() */

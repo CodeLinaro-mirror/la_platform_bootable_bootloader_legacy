@@ -181,6 +181,9 @@
 #define TYPE_REGISTER_ACCESS   146
 #define TYPE_CLIENT_STATUS     70
 
+#define LCDC_MD_REG           (0xA86003EC)
+#define LCDC_NS_REG           (0xA86003F0)
+
 typedef struct mddi_video_stream mddi_video_stream;
 typedef struct mddi_register_access mddi_register_access;
 typedef struct mddi_client_caps mddi_client_caps;

@@ -68,6 +68,8 @@ unsigned key_engineering[2 + 64 + 64] = {
 };
 #endif
 
+enum { USB_PKT_SIZE=512, USB_PAGE_SIZE=4096 };
+
 const char *get_fastboot_version(void)
 {
     return VERSION;
@@ -80,6 +82,8 @@ unsigned ramdisk_addr = RAMDISK_ADDR;
 unsigned ramdisk_size = 0;
 unsigned kernel_addr = KERNEL_ADDR;
 unsigned kernel_size = 0;
+
+volatile int spinning = 0;
 
 static void fixup_tags(unsigned *tags, unsigned *out, const char *cmdline)
 {
@@ -244,6 +248,8 @@ static struct usb_endpoint *ep1in, *ep1out;
 static struct usb_request *rx_req, *tx_req;
 static unsigned rx_addr;
 static unsigned rx_length;
+volatile static int usb_rx_data_cycles = 0;
+volatile static int usb_rx_data_errors = 0;
 
 static char *cmdbuf;
 
@@ -254,7 +260,7 @@ static void rx_cmd(void)
 {
     struct usb_request *req = rx_req;
     req->buf = cmdbuf;
-    req->length = 4096;
+    req->length = USB_PKT_SIZE;
     req->complete = usb_rx_cmd_complete;
     usb_queue_req(ep1out, req);
 }
@@ -263,7 +269,7 @@ static void rx_data(void)
 {
     struct usb_request *req = rx_req;
     req->buf = (void*) rx_addr;
-    req->length = (rx_length > 4096) ? 4096 : rx_length;
+    req->length = (rx_length > USB_PKT_SIZE) ? USB_PKT_SIZE : rx_length;
     req->complete = usb_rx_data_complete;
     usb_queue_req(ep1out, req);
 }
@@ -281,7 +287,11 @@ static void tx_status(const char *status)
 
 static void usb_rx_data_complete(struct usb_request *req, unsigned actual, int status)
 {
-    if(status != 0) return;
+    ++usb_rx_data_cycles;
+    if(status != 0) {
+        ++usb_rx_data_errors;
+        return;
+    }
 
     if(actual > rx_length) {
         actual = rx_length;
@@ -348,7 +358,7 @@ static void usb_rx_cmd_complete(struct usb_request *req, unsigned actual, int st
 {
     if(status != 0) return;
     
-    if(actual > 4095) actual = 4095;    
+    if(actual > USB_PKT_SIZE-1) actual = USB_PKT_SIZE-1;
     cmdbuf[actual] = 0;
 
     dprintf("\n> %s\n",cmdbuf);
@@ -409,6 +419,8 @@ static void usb_rx_cmd_complete(struct usb_request *req, unsigned actual, int st
         usb_stop_charging(TRUE);
 #endif
         tx_status(status);
+        usb_rx_data_cycles = 0;
+        usb_rx_data_errors = 0;
         rx_data();
         return;
     }
@@ -489,6 +501,7 @@ static void usb_rx_cmd_complete(struct usb_request *req, unsigned actual, int st
         } else {
             dprintf("partition '%s' updated\n", ptn->name);
             DISPLAY_MSG(" - OKAY\n");
+            do { } while (spinning);
         }
         tx_status("OKAY");
         rx_cmd();
@@ -536,10 +549,10 @@ void usbloader_init(void)
 {
     usb_init();
 
-    ep1out = usb_endpoint_alloc(1, 0, 512);
-    ep1in = usb_endpoint_alloc(1, 1, 512);
-    rx_req = usb_request_alloc(4096);
-    tx_req = usb_request_alloc(4096);
+    ep1out = usb_endpoint_alloc(1, 0, USB_PKT_SIZE);
+    ep1in = usb_endpoint_alloc(1, 1, USB_PKT_SIZE);
+    rx_req = usb_request_alloc(USB_PAGE_SIZE);
+    tx_req = usb_request_alloc(USB_PAGE_SIZE);
     cmdbuf = rx_req->buf;
 
     boot_register_poll_func(usb_poll);

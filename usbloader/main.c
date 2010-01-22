@@ -51,12 +51,12 @@
 #endif
 
 #ifdef SURF8K
-#define EBI1_SIZE1   0x0E800000 //232MB for 256/512/1024MB RAM
-#define EBI1_ADR1    PHYSICAL_DRAM_BASE
-#define EBI1_ADR2    0x30000000
-#define EBI1_SIZE2_512M   0x10000000 //256MB for 512MB RAM
-#define EBI1_SIZE2_1G     0x30000000 //768MB for 1GB RAM
-#undef ENABLE_512M_RAM
+#define EBI1_ADR1    0x00000000
+#define EBI1_SIZE1   0x0E000000 //232MB for 256/512/1024MB RAM
+#define EBI1_ADR2    0x10000000
+#define EBI1_SIZE2   0x10000000
+#define EBI1_ADR3    0x40000000
+#define EBI1_SIZE3   0x20000000
 #endif
 
 #define RECOVERY_MODE 0x77665502
@@ -125,8 +125,6 @@ int display_initialized = 0;
 
 void display_init( void )
 {
-/* Temporary disabling 7627 FFA console initialization */
-#if ((!defined (FFA7627_BYPASS_CONSOLE_INIT)) && (!defined (SURF7X30_BYPASS_CONSOLE_INIT)))
     if(!display_initialized)
     {
         console_init();
@@ -134,12 +132,11 @@ void display_init( void )
         cprintf("\n\nUSB FastBoot:  V%s\n", get_fastboot_version());
         cprintf("Machine ID:    %d v%d\n", linux_type, revision);
         cprintf("Build Date:    "__DATE__", "__TIME__"\n");
-        print_modem_build_id();
-        cprintf("Serial Number: %s\n\n", serialno[0] ? serialno : "UNKNOWN");
+        //print_modem_build_id();
+        //cprintf("Serial Number: %s\n\n", serialno[0] ? serialno : "UNKNOWN");
 
         flash_dump_ptn();
    }
-#endif
 }
 
 int check_for_1gb(void)
@@ -165,6 +162,7 @@ static void create_atags(unsigned taddr, const char *cmdline,
     unsigned pcount;
     unsigned *tags = (unsigned *) taddr;
     unsigned ebi1_size2;
+    unsigned ebi1_size3;
 
     struct smem_build_id *modem_build_id;
     unsigned int build_id_struct_len=0;
@@ -221,13 +219,7 @@ static void create_atags(unsigned taddr, const char *cmdline,
     tags[n++] = EBI1_SIZE1;
     tags[n++] = EBI1_ADR1;
 
-#ifdef ENABLE_512M_RAM
-    ebi1_size2 = EBI1_SIZE2_512M;
-#else
-    ebi1_size2 = 0x00000000;
-#endif
-    if(check_for_1gb())
-        ebi1_size2 = EBI1_SIZE2_1G;
+    ebi1_size2 = EBI1_SIZE2;
 
     if (ebi1_size2 > 0) {
         // ATAG_MEM
@@ -235,6 +227,16 @@ static void create_atags(unsigned taddr, const char *cmdline,
         tags[n++] = 0x54410002;
         tags[n++] = ebi1_size2;
         tags[n++] = EBI1_ADR2;
+
+        ebi1_size3 = EBI1_SIZE3;
+
+        if (ebi1_size3 > 0) {
+            // ATAG_MEM
+            tags[n++] = 4;
+            tags[n++] = 0x54410002;
+            tags[n++] = ebi1_size3;
+            tags[n++] = EBI1_ADR3;
+        }
     }
 #endif
 
@@ -373,9 +375,10 @@ int boot_linux_from_flash(void)
             cmdline = "mem=50M console=null";
         }
     }
-    //DISPLAY_MSG("cmdline = '%s'\n", cmdline);
+
+    DISPLAY_MSG("cmdline = '%s'\n", cmdline);
     
-    //DISPLAY_MSG("\nBooting Linux\n");
+    DISPLAY_MSG("\nBooting Linux\n");
 
     create_atags(ADDR_TAGS, cmdline,
                  hdr->ramdisk_addr, hdr->ramdisk_size);
@@ -449,6 +452,8 @@ static int tags_okay(unsigned taddr)
     return 1;
 }
 
+volatile int polling = 1;
+
 int _main(unsigned zero, unsigned type, unsigned tags)
 {    
     const char *cmdline = 0;
@@ -467,7 +472,9 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     arm11_smem_pll_enable();
 #endif
 
+#ifdef QCOM_ARM11_CLOCK_INIT
     arm11_clock_init();
+#endif
 
         /* must do this before board_init() so that we
         ** use the partition table in the tags if it 
@@ -501,7 +508,6 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 #endif
 
     board_init();
-    keypad_init();
 
     dprintf_set_putc(uart_putc);
 
@@ -525,8 +531,10 @@ int _main(unsigned zero, unsigned type, unsigned tags)
         }
     }
 
+    display_init();
     flash_init();
 
+#ifdef QCOM_NORMAL_FLASH_BOOT
     for(n = 0; n < KEYPAD_DELAY; n++) {
         boot_poll();
     }
@@ -562,24 +570,22 @@ int _main(unsigned zero, unsigned type, unsigned tags)
         usb_charger_reset();
     }
 #endif /* SURF8K */
+#endif /* QCOM_NORMAL_FLASH_BOOT */
 
     if (boot_from_flash) {
         //DISPLAY_MSG("\n ** BOOTING LINUX FROM FLASH **\n");
         boot_linux_from_flash();
     }
 
-
-    /* initalize display */
-    if (!display_initialized) {
-        display_init();
-    }
+    cprintf("\nAndroid download mode\n");
 
     if (!usb_initialized) {
         usbloader_init();
     }
 
-    for(;;) {
+    while (polling) {
         usb_poll();
     }
+
     return 0;
 }

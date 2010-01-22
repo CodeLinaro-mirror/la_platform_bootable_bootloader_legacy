@@ -41,7 +41,7 @@
 
 static unsigned WALL_CHARGER = FALSE;
 static unsigned HOST_CHARGER = FALSE;
-static unsigned ENABLE_CHARGING = TRUE;
+static unsigned ENABLE_CHARGING = FALSE;
 extern unsigned charger_connected;
 
 struct usb_endpoint
@@ -123,7 +123,7 @@ struct usb_request *usb_request_alloc(unsigned bufsiz)
     struct usb_request *req;
     req = alloc(sizeof(*req));
     req->buf = alloc(bufsiz);
-    req->item = alloc(32);
+    req->item = alloc(sizeof(*(req->item)));
     return req;
 }
 
@@ -351,12 +351,24 @@ void ulpi_write(unsigned val, unsigned reg)
     while(readl(USB_ULPI_VIEWPORT) & ULPI_RUN) ;
 }
 
+static unsigned clk_regime_md_reg_val(unsigned mval, unsigned dval)
+{
+    // M_VAL [31:16], not(2*D_VAL) [15:0]
+    return ((0xFFFF & mval) << 16) | (0xFFFF & ~(2*dval));
+}
+
+static unsigned clk_regime_ns_reg_val(unsigned mval, unsigned nval)
+{
+    // not(N_VAL-M_VAL) [23:16], enable USB clocks, dual edge, /2, pll5_main
+    return (0xFF & (~(nval-mval)))<<16 |
+        0x1<<11 | 0x1<<9 | 0x1<<8 | 0x0<<7 | 0x2<<5 | 0x1<<3 | 0x6;
+}
+
 void usb_clock_init(void)
 {
-    writel(0x00000100, USBH_NS_REG);
-    writel(0x00000900, USBH_NS_REG);
-    writel(0x00000A00, USBH_NS_REG);
-    writel(0x00002A00, USBH_NS_REG);
+    unsigned m=1, n=10, d=5;  // 960/2=480, 480/10=48MHz
+    writel(clk_regime_md_reg_val(m, d), USBH_MD_REG);
+    writel(clk_regime_ns_reg_val(m, n), USBH_NS_REG);
 }
 
 void board_usb_init(void);
@@ -370,9 +382,7 @@ void usb_init(void)
     
     board_usb_init();
 
-#ifdef SURF7X30
     usb_clock_init();
-#endif
     
         /* select ULPI phy */
     writel(0x81000000, USB_PORTSC);
@@ -391,9 +401,12 @@ void usb_init(void)
     writel(0x02, USB_USBMODE);
 
     writel(0xffffffff, USB_ENDPTFLUSH);
+#ifndef SURF7X30
+    mdelay(20);
+#endif
     
         /* go to RUN mode (D+ pullup enable) */
-    //writel(0x00080001, USB_USBCMD);
+    writel(0x00080001, USB_USBCMD);
 
 
     ep0out = usb_endpoint_alloc(0, 0, 64);
