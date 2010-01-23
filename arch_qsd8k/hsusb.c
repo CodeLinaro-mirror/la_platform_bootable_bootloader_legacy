@@ -406,7 +406,7 @@ void usb_init(void)
 #endif
     
         /* go to RUN mode (D+ pullup enable) */
-    writel(0x00080001, USB_USBCMD);
+    //writel(0x00080001, USB_USBCMD);
 
 
     ep0out = usb_endpoint_alloc(0, 0, 64);

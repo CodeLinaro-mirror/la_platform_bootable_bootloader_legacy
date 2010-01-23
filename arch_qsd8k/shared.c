@@ -196,7 +196,9 @@ int msm_proc_comm(unsigned cmd, unsigned *data1, unsigned *data2)
 {
 	int ret = -1;
 
+#ifndef ENABLE_PROC_COMM
 	return 0;
+#endif
 
 	while (readl(MDM_STATUS) != PCOM_READY) {
 		/* XXX check for A9 reset */

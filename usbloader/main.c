@@ -508,6 +508,9 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 #endif
 
     board_init();
+#ifdef QCOM_ENABLE_KEYPAD
+    keypad_init();
+#endif
 
     dprintf_set_putc(uart_putc);
 
@@ -534,7 +537,6 @@ int _main(unsigned zero, unsigned type, unsigned tags)
     display_init();
     flash_init();
 
-#ifdef QCOM_NORMAL_FLASH_BOOT
     for(n = 0; n < KEYPAD_DELAY; n++) {
         boot_poll();
     }
@@ -552,7 +554,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
         /* scan the keyboard and detect charger and start charging */
         for(;;) {
             if(is_usb_charging()) {
-                /* if USB charging is in progress, pull both USB and keypad */
+                /* if USB charging is in progress, poll both USB and keypad */
                 boot_poll();
             } else {
                 /* USB charging suspended; this is due to in-progress data transfer
@@ -570,7 +572,6 @@ int _main(unsigned zero, unsigned type, unsigned tags)
         usb_charger_reset();
     }
 #endif /* SURF8K */
-#endif /* QCOM_NORMAL_FLASH_BOOT */
 
     if (boot_from_flash) {
         //DISPLAY_MSG("\n ** BOOTING LINUX FROM FLASH **\n");
