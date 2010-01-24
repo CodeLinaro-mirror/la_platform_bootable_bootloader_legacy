@@ -140,8 +140,9 @@ void print_cpu_speed(void)
 #define S A11S_CLK_SEL
 
 #define SCPLL_CTL  0xA8800004
-#define SCPLL_CTLE 0xA8800010
-#define SCPLL_STAT 0xA8800018
+#define SCPLL_CAL  0xA8800008
+#define SCPLL_STAT 0xA8800010
+#define SCPLL_CTLE 0xA8800024
 
 /* 7x30 clock control and source registers */
 #define SCSS_CLK_CTL 0xC0101004
@@ -288,61 +289,28 @@ void arm11_clock_init(void)
 {
     unsigned val;
 
-#ifndef SURF7X30
     /* Init Scorpion PLL */
-    writel(0x0, SCPLL_CTL);
-    writel(0x00400002, SCPLL_CTL);
-    writel(0x00600004, SCPLL_CTL);
-    udelay(100);
+    /* Go to standby */
+    writel(0x2, SCPLL_CTL);
+    udelay(10);
+
+    /* Calibrate for 384-998 MHz */
+    writel(0x1A0A0000, SCPLL_CAL);
+    writel(0x4, SCPLL_CTL);
+    udelay(10);
     while(readl(SCPLL_STAT) & 0x2);
-    writel(0x0, SCPLL_CTL);
 
-    /* Enable pll */
-    while(readl(SCPLL_STAT) & 0x1);
-    val = readl(SCPLL_CTL);
-    val &= ~(0x7);
-    val |= 0x2;
-    writel(val, SCPLL_CTL);
-    udelay(62);
-    val = readl(SCPLL_CTL);
-    val |= 0x7;
-    writel(val, SCPLL_CTL);
-    udelay(200);
-
-    /* For Scorpion PLL, must first SHOT to 384MHz then HOP to 768MHz */
-
-    /* Set pll to 384 MHz */
+    /* Shot-switch directly to 998MHz */
+    writel(0x001400D4, SCPLL_CTLE);
+    writel(0x7, SCPLL_CTL);
+    udelay(10);
     while(readl(SCPLL_STAT) & 0x3);
-    val = readl(SCPLL_CTLE);
-    val &= ~(0x3F << 3);
-    val |= (0xA << 3);
-    val &= ~(0x3 << 0);
-    val |= (4 << 0);  // SHOT method
-    writel(val, SCPLL_CTLE);
-    writel(0x00600007, SCPLL_CTL);
-    udelay(800);
 
-    /* HOP to 768MHz */
-    while(readl(SCPLL_STAT) & 0x3);
-    val = readl(SCPLL_CTLE);
-    val &= ~(0x3F << 3);
-    val |= (0x14 << 3); // Use 0x1A instead of 0x14 for 998MHz
-    val &= ~(0x3 << 0);
-    val |= (5 << 0);  // HOP method
-    writel(val, SCPLL_CTLE);
-    writel(0x00600007, SCPLL_CTL);
-    udelay(100);
-
+    /* Change Scorpion clock source */
     val = readl(A11S_CLK_SEL);
     val &= ~(0x3 << 1);
     val |= (1 << 1);
     writel(val, A11S_CLK_SEL);
-#else
-    /* Bump clock speed to 768 MHz */
-    writel(0x0, SCSS_CLK_SEL);
-    writel(0x1020, SCSS_CLK_CTL);
-    writel(0x1, SCSS_CLK_SEL);
-#endif  /* !SURF7X30 */
 }
 
 void arm11_clock_init_nw(void)
