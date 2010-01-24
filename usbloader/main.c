@@ -297,7 +297,7 @@ static void boot_linux(unsigned kaddr)
 unsigned char raw_header[4096];
 static int boot_into_recovery = 0;
 static int boot_from_flash = 1;
-static int stop_charging = 1;
+static int stop_charging = 0;
 
 void check_reboot_reason()
 {
