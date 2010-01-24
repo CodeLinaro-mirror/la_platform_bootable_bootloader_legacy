@@ -406,8 +406,8 @@ void usb_init(void)
 #endif
     
         /* go to RUN mode (D+ pullup enable) */
-    //writel(0x00080001, USB_USBCMD);
-
+    writel(0x00080001, USB_USBCMD);
+    mdelay(500);
 
     ep0out = usb_endpoint_alloc(0, 0, 64);
     ep0in = usb_endpoint_alloc(0, 1, 64);
@@ -610,8 +610,8 @@ int usb_chg_detect_type(void)
  */
 int is_usb_cable_connected(void)
 {
-    /*Verify B Session Valid Bit to verify vbus status*/
-    if (B_SESSION_VALID & readl(USB_OTGSC)) {
+    /*Always treat a USB reset as an indication of cable presence */
+    if (readl(USB_USBSTS) & STS_URI) {
         return 1;
     } else {
         return 0;

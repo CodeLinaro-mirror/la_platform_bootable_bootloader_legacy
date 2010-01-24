@@ -52,7 +52,7 @@
 
 #ifdef SURF8K
 #define EBI1_ADR1    0x00000000
-#define EBI1_SIZE1   0x0E000000 //232MB for 256/512/1024MB RAM
+#define EBI1_SIZE1   0x0E000000 //224MB for 256/512/1024MB RAM
 #define EBI1_ADR2    0x10000000
 #define EBI1_SIZE2   0x10000000
 #define EBI1_ADR3    0x40000000
@@ -65,6 +65,8 @@
 int raise(int sig) {
       return 0;
 }
+
+static int usb_initialized = 0;
 
 void usbloader_init(void);
 void usb_poll(void);
@@ -314,6 +316,16 @@ void check_reboot_reason()
         }
     }
 #endif
+#ifdef SURF8K
+    if (!usb_initialized) {
+        usbloader_init();
+        usb_initialized = 1;
+    }
+
+    if (is_usb_connect()) {
+        boot_from_flash = 0;
+    }
+#endif
 }
 
 int boot_linux_from_flash(void)
@@ -458,7 +470,6 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 {    
     const char *cmdline = 0;
     int n;
-    int usb_initialized = 0;
 #ifdef USE_SMEM
     smem_init();
 #endif
@@ -546,8 +557,10 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 
         DISPLAY_MSG("Switched to fastboot mode...\n");
 
-        usbloader_init();
-        usb_initialized = 1;
+        if (!usb_initialized) {
+            usbloader_init();
+            usb_initialized = 1;
+        }
 
         /* scan the keyboard and detect charger and start charging */
         for(;;) {
@@ -580,6 +593,7 @@ int _main(unsigned zero, unsigned type, unsigned tags)
 
     if (!usb_initialized) {
         usbloader_init();
+        usb_initialized = 1;
     }
 
     while (polling) {
