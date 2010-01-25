@@ -141,6 +141,20 @@ void display_init( void )
    }
 }
 
+volatile static int spinning = 1;
+
+void qpst_splash( void )
+{
+    if(!display_initialized)
+    {
+        console_init();
+        display_initialized = 1;
+   }
+   cprintf("\n\nQPST download mode\n");
+   while (spinning) {
+   }
+}
+
 int check_for_1gb(void)
 {
     unsigned volatile *adr1 = (unsigned *) 0x57000000;
@@ -304,8 +318,20 @@ static int stop_charging = 0;
 void check_reboot_reason()
 {
 #ifdef USE_SMEM
+#define SMEM_HW_RESET_DETECT 4
+#define HW_RESET_SPLASH_DLOAD_MAGIC1 0xFCDE8462
+#define AMSS_DLOAD_CHORD_SET_MAGIC   0xFFFFFFFF
     unsigned *reason = 0;
     unsigned reason_len=0;
+
+    reason = (unsigned *)smem_get_entry( SMEM_HW_RESET_DETECT,&reason_len);
+    if(reason && reason_len){
+        if ((*reason == HW_RESET_SPLASH_DLOAD_MAGIC1) ||
+            (*reason == AMSS_DLOAD_CHORD_SET_MAGIC)) {
+            qpst_splash();
+        }
+    }
+
     reason = (unsigned *)smem_get_entry( SMEM_APPS_BOOT_MODE,&reason_len);
     if( reason && reason_len){
         if (*reason == RECOVERY_MODE){
