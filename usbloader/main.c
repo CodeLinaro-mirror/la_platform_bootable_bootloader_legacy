@@ -52,11 +52,9 @@
 
 #ifdef SURF8K
 #define EBI1_ADR1    0x00000000
-#define EBI1_SIZE1   0x0E000000 //224MB for 256/512/1024MB RAM
+#define EBI1_SIZE1   0x0E000000 //224MB for 1024MB contiguous RAM on ST1.5
 #define EBI1_ADR2    0x10000000
-#define EBI1_SIZE2   0x10000000
-#define EBI1_ADR3    0x40000000
-#define EBI1_SIZE3   0x20000000
+#define EBI1_SIZE2   0x30000000
 #endif
 
 #define RECOVERY_MODE 0x77665502
@@ -177,8 +175,6 @@ static void create_atags(unsigned taddr, const char *cmdline,
     unsigned n = 0;
     unsigned pcount;
     unsigned *tags = (unsigned *) taddr;
-    unsigned ebi1_size2;
-    unsigned ebi1_size3;
 
     struct smem_build_id *modem_build_id;
     unsigned int build_id_struct_len=0;
@@ -235,24 +231,12 @@ static void create_atags(unsigned taddr, const char *cmdline,
     tags[n++] = EBI1_SIZE1;
     tags[n++] = EBI1_ADR1;
 
-    ebi1_size2 = EBI1_SIZE2;
-
-    if (ebi1_size2 > 0) {
+    if (EBI1_SIZE2 > 0) {
         // ATAG_MEM
         tags[n++] = 4;
         tags[n++] = 0x54410002;
-        tags[n++] = ebi1_size2;
+        tags[n++] = EBI1_SIZE2;
         tags[n++] = EBI1_ADR2;
-
-        ebi1_size3 = EBI1_SIZE3;
-
-        if (ebi1_size3 > 0) {
-            // ATAG_MEM
-            tags[n++] = 4;
-            tags[n++] = 0x54410002;
-            tags[n++] = ebi1_size3;
-            tags[n++] = EBI1_ADR3;
-        }
     }
 #endif
 
