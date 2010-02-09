@@ -294,14 +294,14 @@ void arm11_clock_init(void)
     writel(0x2, SCPLL_CTL);
     udelay(10);
 
-    /* Calibrate for 384-998 MHz */
-    writel(0x1A0A0000, SCPLL_CAL);
+    /* Calibrate for 384-1497 MHz */
+    writel(0x270A0000, SCPLL_CAL);
     writel(0x4, SCPLL_CTL);
     udelay(10);
     while(readl(SCPLL_STAT) & 0x2);
 
-    /* Shot-switch directly to 998MHz */
-    writel(0x001400D4, SCPLL_CTLE);
+    /* Shot-switch directly to 1190MHz */
+    writel(0x001400FC, SCPLL_CTLE);
     writel(0x7, SCPLL_CTL);
     udelay(10);
     while(readl(SCPLL_STAT) & 0x3);
