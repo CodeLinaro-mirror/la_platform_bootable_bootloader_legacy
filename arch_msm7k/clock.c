@@ -176,7 +176,12 @@ static unsigned tbl_old[] = {
 
 #define WT_ST_CNT_100 100
 #define CLK_SRC_TCXO 0
-#define CLK_SRC_PLL2 2
+#ifdef SURF7X25
+    #define CLK_SRC_PLL 3
+#else
+    #define CLK_SRC_PLL 2
+#endif
+
 
 #define DIV_5 4
 #define DIV_4 3
@@ -217,19 +222,19 @@ static unsigned tbl[] = {
 
     C, ((WT_ST_CNT_100 << 16) | \
         (CLK_SRC_TCXO << 12)  | (DIV_1 << 8) | \
-        (CLK_SRC_PLL2 << 4)   | (DIV_5)),
+        (CLK_SRC_PLL << 4)   | (DIV_5)),
 
     S, ((DIV_4 << 1) | (CLK_SRC1)),
 
     C, ((WT_ST_CNT_100 << 16) | \
-        (CLK_SRC_PLL2 << 12)  | (DIV_3 << 8) | \
-        (CLK_SRC_PLL2 << 4)   | (DIV_5)),
+        (CLK_SRC_PLL << 12)  | (DIV_3 << 8) | \
+        (CLK_SRC_PLL << 4)   | (DIV_5)),
 
     S, ((DIV_4 << 1) | (CLK_SRC0)),
 
     C, ((WT_ST_CNT_100 << 16) | \
-        (CLK_SRC_PLL2 << 12)  | (DIV_3 << 8) | \
-        (CLK_SRC_PLL2 << 4)   | (DIV_2)),
+        (CLK_SRC_PLL << 12)  | (DIV_3 << 8) | \
+        (CLK_SRC_PLL << 4)   | (DIV_2)),
 
     S, ((DIV_3 << 1) | (CLK_SRC1)),
 #else
@@ -241,19 +246,19 @@ static unsigned tbl[] = {
 
     C, ((WT_ST_CNT_100 << 16) | \
         (CLK_SRC_TCXO << 12)  | (DIV_1 << 8) | \
-        (CLK_SRC_PLL2 << 4)   | (DIV_4)),
+        (CLK_SRC_PLL << 4)   | (DIV_4)),
 
     S, ((DIV_4 << 1) | (CLK_SRC1)),
 
     C, ((WT_ST_CNT_100 << 16) | \
-        (CLK_SRC_PLL2 << 12)  | (DIV_3 << 8) | \
-        (CLK_SRC_PLL2 << 4)   | (DIV_4)),
+        (CLK_SRC_PLL << 12)  | (DIV_3 << 8) | \
+        (CLK_SRC_PLL << 4)   | (DIV_4)),
 
     S, ((DIV_4 << 1) | (CLK_SRC0)),
 
     C, ((WT_ST_CNT_100 << 16) | \
-        (CLK_SRC_PLL2 << 12)  | (DIV_3 << 8) | \
-        (CLK_SRC_PLL2 << 4)   | (DIV_2)),
+        (CLK_SRC_PLL << 12)  | (DIV_3 << 8) | \
+        (CLK_SRC_PLL << 4)   | (DIV_2)),
 
     S, ((DIV_4 << 1) | (CLK_SRC1)),
 #endif
