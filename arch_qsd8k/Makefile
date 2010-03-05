@@ -1,5 +1,6 @@
-CC = arm-none-linux-gnueabi-gcc
-AR = arm-none-linux-gnueabi-ar
+CROSS_COMPILE=$(TOOLCHAIN)arm-none-linux-gnueabi-
+CC = $(CROSS_COMPILE)gcc
+AR = $(CROSS_COMPILE)ar
 
 ASM_SRC = sc_sa_fuse_ro.S
 ASM_OBJ = sc_sa_fuse_ro.o

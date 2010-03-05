@@ -1,6 +1,8 @@
-CC = arm-none-linux-gnueabi-gcc
-LD = arm-none-linux-gnueabi-ld
-OBJ_COPY = arm-none-linux-gnueabi-objcopy
+CROSS_COMPILE=$(TOOLCHAIN)arm-none-linux-gnueabi-
+CC = $(CROSS_COMPILE)gcc
+AR = $(CROSS_COMPILE)ar
+LD = $(CROSS_COMPILE)ld
+OBJ_COPY = $(CROSS_COMPILE)objcopy
 
 ASM_SRC = init.S
 ASM_OBJ = init.o

@@ -1,5 +1,6 @@
-CC = arm-none-linux-gnueabi-gcc
-AR = arm-none-linux-gnueabi-ar
+CROSS_COMPILE=$(TOOLCHAIN)arm-none-linux-gnueabi-
+CC = $(CROSS_COMPILE)gcc
+AR = $(CROSS_COMPILE)ar
 
 SRC = flash.c poll.c tags_partition.c tags_revision.c tags_serialno.c tags_cmdline.c gpio_keypad.c init.c tags.c
 OBJ = flash.o poll.o tags_partition.o tags_revision.o tags_serialno.o tags_cmdline.o gpio_keypad.o init.o tags.o

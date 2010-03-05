@@ -1,5 +1,6 @@
-CC = arm-none-linux-gnueabi-gcc
-AR = arm-none-linux-gnueabi-ar
+CROSS_COMPILE=$(TOOLCHAIN)arm-none-linux-gnueabi-
+CC = $(CROSS_COMPILE)gcc
+AR = $(CROSS_COMPILE)ar
 
 ASM_SRC = dcc.S irq.S jtag.S misc.S
 ASM_OBJ = dcc.o irq.o jtag.o misc.o
