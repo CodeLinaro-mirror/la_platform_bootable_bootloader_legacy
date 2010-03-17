@@ -357,7 +357,6 @@ SEQ8:
 
         //; Set ACTLR (reset unpredictable)
         //; Set AVIVT control, error reporting, etc.
-        //; MOV   r3, #0x07
         //; Enable I and D cache parity
         //;ACTLR[2:0] = 3'h7 - enable parity error reporting from L2/I$/D$)
         //;ACTLR[5:4] = 2'h3 - enable parity
@@ -367,6 +366,7 @@ SEQ8:
 .word 0xe3003037  // hardcoded MOVW instruction due to lack of compiler support
         // MOVT   r3, #0x000C
 .word 0xe340300c  // hardcoded MOVW instruction due to lack of compiler support
+	MCR   p15, 0, r3, c1, c0, 1	   //; WCP15_ACTLR  r3
 
 //;End of error and control setting
 
